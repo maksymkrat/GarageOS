@@ -1,0 +1,23 @@
+# Mirror of /srv/garageos-bot/compose.yml on the server.
+# GarageOS.BotHost: long polling for /start and shared contacts (ADR-0037).
+# Copied here by the Deploy workflow on every run: edit the repo, not the server.
+
+services:
+  bot:
+    # Built by the Deploy workflow and shipped with docker save/load; no registry.
+    image: garageos-bot:latest
+    pull_policy: never
+    container_name: garageos-bot
+    # Restarts after a crash too: a failed getMe at startup (network, Telegram) stops the host.
+    restart: unless-stopped
+    # Written by the workflow from GitHub secrets. Shape: .env.example.
+    env_file: .env
+    environment:
+      TZ: Europe/Kyiv
+    networks:
+      - shared
+    # No ports at all: the bot only calls Telegram outbound.
+
+networks:
+  shared:
+    external: true

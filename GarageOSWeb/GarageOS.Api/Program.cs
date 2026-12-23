@@ -10,6 +10,7 @@ using GarageOS.Telegram.Bot;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,11 +51,13 @@ if (string.IsNullOrWhiteSpace(photosRoot))
 builder.Services.Configure<StorageOptions>(
     options => options.PhotosRoot = Path.GetFullPath(photosRoot));
 
+builder.Services.AddAppInfo(builder.Configuration);
 builder.Services.AddDataAccess(connectionString);
 builder.Services.AddBusinessServices();
 
 builder.Services.AddAuth(builder.Configuration);
-builder.Services.AddTelegramBot();
+// Outbound only: login codes. Polling for /start lives in GarageOS.BotHost (ADR-0037).
+builder.Services.AddTelegramClient();
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 
@@ -114,16 +117,23 @@ builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<AuthExceptionHandler>();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
+// Always on locally; on the server only when Swagger__Enabled=true. The document lists every
+// route, but each one still demands its token: Swagger is a view, not a way in.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "GarageOS API");
+        options.RoutePrefix = "swagger";
+    });
 }
 
 app.UseRateLimiter();
@@ -131,5 +141,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Which build is running: plain text, no token, outside the client contract (ADR-0039).
+app.MapGet("/app-version", (IOptions<AppOptions> options) => Results.Text(options.Value.Version))
+    .AllowAnonymous()
+    .WithTags("Service");
 
 app.Run();

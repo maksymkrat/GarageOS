@@ -18,7 +18,7 @@
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
 | Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 35 ADR | 5–36 кожен |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 39 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -55,15 +55,17 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.DAL/          Entities/ Configurations/ Context/ Repositories/ Migrations/
   GarageOS.Services/     сервіси, Dtos/ Mapping/ Photos/ Security/ Exceptions/
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
-  GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок)
-docs/atlas/              атлас + 35 ADR
+  GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок, Swagger)
+  GarageOS.BotHost/      окремий процес бота: long polling, без HTTP
+docs/atlas/              атлас + 39 ADR
 infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
+.github/workflows/       deploy.yml — випуск API та/або бота кнопкою
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)
 garage-login-flow.drawio докладна схема входу (дублює Mermaid в ADR-0007)
 ```
 
 Залежності сервера односторонні: `DAL → Domain`, `Services → DAL + Domain`,
-`Telegram.Bot → Services`, `Api → усі`. Посилань у інший бік не додавати
+`Telegram.Bot → Services`, `Api → усі`, `BotHost → DAL + Services + Telegram.Bot`. Посилань у інший бік не додавати
 ([ADR-0006](atlas/adr/0006-backend-layering.md)).
 
 ## Контракт — джерело істини
@@ -134,7 +136,8 @@ Read-моделі, які сервер мусить склеювати сам: `
 
 ## API
 
-40 ендпойнтів: 35 контракту + 5 входу. Конвенції:
+40 ендпойнтів: 35 контракту + 5 входу. Поза контрактом — службові `GET /app-version`
+(версія з `App:Version`, [ADR-0039](atlas/adr/0039-app-version.md)) і `/swagger`. Конвенції:
 
 - множина в шляху, kebab-case, **без** `/api` і `/v1`;
 - вкладена колекція — сегментом із назвою поля: `/my-vehicles/{id}/log`,
@@ -267,7 +270,11 @@ Metro з Fast Refresh сам доставляє кожне збереження 
 
 Коли стек усе ж треба підняти — скіл `/up`
 (`.claude/skills/up/SKILL.md`): Docker → контейнер `garageos-db` → міграції →
-`GarageOS.Api` (бот живе в цьому ж процесі, окремо не запускається) → Metro.
+`GarageOS.Api` → `GarageOS.BotHost` → Metro. API й бот — **два процеси**: API
+надсилає коди, бот слухає `/start` і контакт
+([ADR-0037](atlas/adr/0037-bot-in-its-own-process.md)). Без бота вхід уже
+активованих людей працює, не працює лише новий `/start`. Swagger —
+`http://localhost:5101/swagger` ([ADR-0038](atlas/adr/0038-swagger-ui.md)).
 Порядок і перевірки готовності там же.
 
 Перевірка без запуску: `npm run lint` і `npx tsc --noEmit` у `GarageOSMobile/`,
@@ -281,11 +288,13 @@ Metro з Fast Refresh сам доставляє кожне збереження 
 [README](../README.md).
 
 **Сервер** — власний Ubuntu з Docker: Postgres у `/srv/postgres`, порт лише на
-`127.0.0.1`, з ПК — SSH-тунель на `localhost:5433`. API з ботом — у
-`/srv/garageos-api` за Caddy (`https://api.bud-prostir.duckdns.org`), образ
-везе `infra/server/garageos-api/deploy.ps1`, міграції — до випуску через тунель
-([ADR-0035](atlas/adr/0035-api-on-the-server.md)). Локально — **окремий бот**:
-один токен не можуть слухати два процеси. Стан, розкладка й журнал
+`127.0.0.1`, з ПК — SSH-тунель на `localhost:5433`. API — у
+`/srv/garageos-api` за Caddy (`https://garageos.duckdns.org`), бот — у
+`/srv/garageos-bot`. Випуск — кнопкою: Actions → **Deploy** з `main`, ціль
+`all` / `api` / `bot`; пише `.env` із секретів GitHub, а **міграцій не
+застосовує** — їх власник накочує руками через тунель до випуску
+([ADR-0036](atlas/adr/0036-deploy-from-github-actions.md)). Локально —
+**окремий бот** `@krat1_bot`: один токен не можуть слухати два процеси. Стан, розкладка й журнал
 ручних змін — [atlas/08-server.md](atlas/08-server.md), compose-файли — в
 `infra/server/`. Паролів у репозиторії немає: їх тримає власник.
 

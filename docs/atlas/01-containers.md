@@ -17,7 +17,8 @@ flowchart TB
         svc["GarageOS.Services<br/><i>бізнес-логіка + мапінг у DTO</i>"]
         dom["GarageOS.Domain<br/><i>моделі та enum, без залежностей</i>"]
         data["GarageOS.DAL<br/><i>EF Core, репозиторії, міграції</i>"]
-        bot["GarageOS.Telegram.Bot<br/><i>long polling, тексти чату</i>"]
+        bot["GarageOS.Telegram.Bot<br/><i>тексти чату, надсилання кодів</i>"]
+        bothost["GarageOS.BotHost<br/><i>окремий процес: long polling</i>"]
     end
 
     db[("PostgreSQL 18<br/><i>docker compose · ADR-0004</i>")]
@@ -34,7 +35,10 @@ flowchart TB
     svc --> dom
     svc --> photos
     bot --> svc
-    bot <-->|getUpdates / sendMessage| tg
+    ctrl -->|AddTelegramClient| bot
+    bothost -->|AddTelegramPolling| bot
+    bot -->|sendMessage: коди з API| tg
+    tg -->|getUpdates: лише BotHost| bot
     data --> dom
     data --> db
 ```
@@ -45,7 +49,7 @@ flowchart TB
 |-----------|-----------|------------------|------|
 | **mobile** | Expo SDK 58, RN 0.88, React 19.3, TypeScript 6, expo-router | Весь UI, навігація, кеш і стани запитів, композиція read-моделей | працює проти справжнього API по HTTP |
 | **api** | .NET 10, ASP.NET Core, EF Core 10, OpenAPI | Реалізація контракту `src/api/*`, персистентність, доступ | 35 ендпойнтів контракту + 5 входу, `[Authorize]` на всіх контролерах; валідації вхідних даних немає (`TO-BE`) |
-| **bot** | `Telegram.Bot`, long polling у `TelegramBotHostedService` | Транспорт Telegram: розбір апдейтів, тексти чату, надсилання кодів | працює; у продакшні — вебхук із `X-Telegram-Bot-Api-Secret-Token` (`TO-BE`) |
+| **bot** | окремий процес `GarageOS.BotHost` (Worker), long polling у `TelegramBotHostedService` з `Telegram.Bot` | Розбір апдейтів: `/start`, «Поділитися номером». Коди входу надсилає **API**, не цей процес ([ADR-0037](adr/0037-bot-in-its-own-process.md)) | працює; вебхук замість polling — `TO-BE` |
 | **db** | PostgreSQL 18 (контейнер) | Збереження авто, нарядів, журналів, акаунтів і кодів входу | 11 таблиць, 12 міграцій (`payments` прибрано, [ADR-0016](adr/0016-order-line-payment.md)) |
 | **фото** | тека на диску, `Storage:PhotosRoot` | Файли знімків машин і нарядів; у базі лише `photo_id` | працює; у продакшні — змонтований том ([ADR-0026](adr/0026-vehicle-photo-storage.md)) |
 
@@ -87,9 +91,13 @@ export function getClientVehicles(): Promise<ClientVehicle[]> {
 - **mobile** — збірка Expo (EAS або локально), плюс web-таргет через
   `react-native-web`.
 - **api** — контейнер Linux з `GarageOSWeb/GarageOS.Api/Dockerfile` (.NET 10).
-  На сервері він стоїть за Caddy з HTTPS, образ привозить
-  `infra/server/garageos-api/deploy.ps1`
-  ([ADR-0035](adr/0035-api-on-the-server.md)).
+  На сервері він стоїть за Caddy з HTTPS ([ADR-0035](adr/0035-api-on-the-server.md)),
+  випускає його workflow `Deploy` кнопкою з `main`
+  ([ADR-0036](adr/0036-deploy-from-github-actions.md)). Swagger UI — `/swagger`
+  ([ADR-0038](adr/0038-swagger-ui.md)).
+- **bot** — окремий контейнер `garageos-bot` з
+  `GarageOSWeb/GarageOS.BotHost/Dockerfile`, без портів; випускається тим самим
+  workflow окремо від API ([ADR-0037](adr/0037-bot-in-its-own-process.md)).
 - Базова URL-адреса API береться з `EXPO_PUBLIC_API_URL`, а якщо її немає — з
   адреси Metro плюс порт `5101`. Тому телефон у тій самій Wi-Fi працює без
   налаштування, а release-білд обов'язково отримує змінну

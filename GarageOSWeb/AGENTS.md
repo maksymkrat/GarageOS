@@ -1,6 +1,7 @@
 # GarageOSWeb
 
-ASP.NET Core 10, п'ять проєктів. Розкладку й причини див.
+ASP.NET Core 10, шість проєктів, два процеси: API й бот
+([ADR-0037](../docs/atlas/adr/0037-bot-in-its-own-process.md)). Розкладку й причини див.
 [ADR-0006](../docs/atlas/adr/0006-backend-layering.md).
 
 ```
@@ -8,11 +9,20 @@ GarageOS.Domain/        Models/ Enums/                     нуль залежн
 GarageOS.DAL/           Entities/ Context/ Configurations/ Repositories/ Migrations/
 GarageOS.Services/      Dtos/ Mapping/ Abstractions/ Exceptions/ Security/ Photos/
 GarageOS.Telegram.Bot/  транспорт Telegram і більше нічого
-GarageOS.Api/           Controllers/ Infrastructure/
+GarageOS.Api/           Controllers/ Infrastructure/     процес API; Telegram лише надсилає
+GarageOS.BotHost/       Program.cs                         процес бота: long polling
 ```
 
 Залежності: `DAL → Domain`, `Services → DAL + Domain`,
-`Telegram.Bot → Services`, `Api → усі`. Посилання в інший бік не додавати.
+`Telegram.Bot → Services`, `Api → усі`, `BotHost → DAL + Services +
+Telegram.Bot`. Посилання в інший бік не додавати.
+
+**Слухає токен рівно один процес — `BotHost`.** API реєструє
+`AddTelegramClient` (надсилання кодів), бот — `AddTelegramPolling`. Якщо
+додати polling в API, два процеси почнуть відбирати апдейти один в одного
+(`409 Conflict`). Бот реєструє `AddTelegramSignIn`, а не `AddAuth`: там
+`AuthService`, якому в боті бракує залежностей, і Development-перевірка DI
+впаде на старті.
 
 **У `GarageOS.Telegram.Bot` немає рішень.** Він розбирає апдейти, тримає
 тексти чату й надсилає повідомлення; що робити з `/start` і контактом,

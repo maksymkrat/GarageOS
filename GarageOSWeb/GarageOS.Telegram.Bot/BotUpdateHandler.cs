@@ -1,6 +1,8 @@
+using GarageOS.Services;
 using GarageOS.Services.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
@@ -11,13 +13,27 @@ namespace GarageOS.Telegram.Bot;
 
 public sealed class BotUpdateHandler(
     IServiceScopeFactory scopes,
+    IOptions<AppOptions> app,
     ILogger<BotUpdateHandler> log) : IUpdateHandler
 {
     private const string StartCommand = "/start";
+    private const string VersionCommand = "/version";
 
     public async Task HandleUpdateAsync(ITelegramBotClient bot, Update update, CancellationToken ct)
     {
         if (update.Message is not { From: { } from } message) return;
+
+        // Answered before any database work: it is how to tell which build is polling.
+        if (message.Text?.StartsWith(VersionCommand, StringComparison.Ordinal) == true)
+        {
+            await bot.SendMessage(
+                message.Chat.Id,
+                string.Format(BotTexts.Version, app.Value.Version),
+                parseMode: ParseMode.Html,
+                cancellationToken: ct);
+
+            return;
+        }
 
         using var scope = scopes.CreateScope();
         var signIn = scope.ServiceProvider.GetRequiredService<ITelegramSignInService>();

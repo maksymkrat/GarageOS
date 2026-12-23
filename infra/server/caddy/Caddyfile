@@ -1,7 +1,7 @@
 # Mirror of /srv/caddy/Caddyfile. One block per public site.
 # After editing on the server: docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 
-# GarageOS.Api. DuckDNS resolves every name under bud-prostir.duckdns.org to the server.
-api.bud-prostir.duckdns.org {
+# GarageOS.Api. Own DuckDNS name, pointed at the server's IP in the DuckDNS account.
+garageos.duckdns.org {
 	reverse_proxy garageos-api:8080
 }

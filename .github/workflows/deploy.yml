@@ -1,0 +1,144 @@
+# Ships GarageOS.Api and/or GarageOS.BotHost to the server. Manual only:
+# Actions -> Deploy -> Run workflow, pick what to ship.
+# Decisions: docs/atlas/adr/0036-deploy-from-github-actions.md, 0037-bot-in-its-own-process.md.
+# Server layout: docs/atlas/08-server.md.
+#
+# Secrets live in the "production" environment:
+#   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS  - how to reach the server
+#   DB_PASSWORD, JWT_KEY, TELEGRAM_BOT_TOKEN              - written into the services' .env files
+#
+# Migrations are NOT applied here: the owner applies them by hand through the SSH tunnel,
+# before shipping a release that needs them (docs/atlas/08-server.md).
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to ship
+        type: choice
+        options:
+          - all
+          - api
+          - bot
+        default: all
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    env:
+      SHIP_API: ${{ inputs.target != 'bot' }}
+      SHIP_BOT: ${{ inputs.target != 'api' }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build API image
+        if: env.SHIP_API == 'true'
+        run: docker build -f GarageOSWeb/GarageOS.Api/Dockerfile -t garageos-api:latest GarageOSWeb
+
+      - name: Build bot image
+        if: env.SHIP_BOT == 'true'
+        run: docker build -f GarageOSWeb/GarageOS.BotHost/Dockerfile -t garageos-bot:latest GarageOSWeb
+
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host garage\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+          ssh garage true
+
+      # Compose files are copied every time, so /srv never drifts from the repo.
+      # .env files are rebuilt from secrets and go over stdin, never on a command line.
+      - name: Upload API files
+        if: env.SHIP_API == 'true'
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_KEY: ${{ secrets.JWT_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          ssh garage 'mkdir -p /srv/garageos-api'
+          scp infra/server/garageos-api/compose.yml garage:/srv/garageos-api/compose.yml
+          {
+            printf 'ConnectionStrings__Garage=Host=postgres;Port=5432;Database=garageos;Username=garageos;Password=%s\n' "$DB_PASSWORD"
+            printf 'Jwt__Key=%s\n' "$JWT_KEY"
+            printf 'Telegram__BotToken=%s\n' "$TELEGRAM_BOT_TOKEN"
+          } | ssh garage 'umask 077 && cat > /srv/garageos-api/.env'
+
+      - name: Upload bot files
+        if: env.SHIP_BOT == 'true'
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          ssh garage 'mkdir -p /srv/garageos-bot'
+          scp infra/server/garageos-bot/compose.yml garage:/srv/garageos-bot/compose.yml
+          {
+            printf 'ConnectionStrings__Garage=Host=postgres;Port=5432;Database=garageos;Username=garageos;Password=%s\n' "$DB_PASSWORD"
+            printf 'Telegram__BotToken=%s\n' "$TELEGRAM_BOT_TOKEN"
+          } | ssh garage 'umask 077 && cat > /srv/garageos-bot/.env'
+
+      # The running image is kept as :previous, so a bad release rolls back with one retag.
+      - name: Load API image
+        if: env.SHIP_API == 'true'
+        run: |
+          ssh garage 'docker image inspect garageos-api:latest >/dev/null 2>&1 && docker tag garageos-api:latest garageos-api:previous || true'
+          docker save garageos-api:latest | gzip | ssh garage 'gunzip | docker load'
+
+      - name: Load bot image
+        if: env.SHIP_BOT == 'true'
+        run: |
+          ssh garage 'docker image inspect garageos-bot:latest >/dev/null 2>&1 && docker tag garageos-bot:latest garageos-bot:previous || true'
+          docker save garageos-bot:latest | gzip | ssh garage 'gunzip | docker load'
+
+      - name: Restart API
+        if: env.SHIP_API == 'true'
+        run: ssh garage 'cd /srv/garageos-api && docker compose up -d && docker compose ps'
+
+      - name: Restart bot
+        if: env.SHIP_BOT == 'true'
+        run: ssh garage 'cd /srv/garageos-bot && docker compose up -d && docker compose ps'
+
+      - name: Check the API answers
+        if: env.SHIP_API == 'true'
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS https://garageos.duckdns.org/auth/bot; then echo; exit 0; fi
+            sleep 5
+          done
+          echo "API did not answer in 60 s. Logs:"
+          ssh garage 'docker logs garageos-api --tail 50'
+          exit 1
+
+      # The bot has no HTTP to ping: it is healthy if it stayed up and logged its username.
+      - name: Check the bot is polling
+        if: env.SHIP_BOT == 'true'
+        run: |
+          for i in $(seq 1 12); do
+            if ssh garage 'docker logs garageos-bot --since 2m 2>&1 | grep -q "слухає апдейти"'; then
+              echo "Bot is polling."; exit 0
+            fi
+            sleep 5
+          done
+          echo "Bot did not start polling in 60 s. Logs:"
+          ssh garage 'docker logs garageos-bot --tail 50'
+          exit 1

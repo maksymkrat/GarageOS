@@ -1,8 +1,11 @@
 # 08 · Сервер
 
 Що стоїть на власному сервері, де лежить і як із ним поводитися. Чому саме
-так — [ADR-0034](adr/0034-server-docker-layout.md) (розкладка) і
-[ADR-0035](adr/0035-api-on-the-server.md) (API, HTTPS, доставка образу).
+так — [ADR-0034](adr/0034-server-docker-layout.md) (розкладка),
+[ADR-0035](adr/0035-api-on-the-server.md) (API, HTTPS) і
+[ADR-0036](adr/0036-deploy-from-github-actions.md) (випуск кнопкою з GitHub),
+[ADR-0037](adr/0037-bot-in-its-own-process.md) (бот окремим процесом) і
+[ADR-0038](adr/0038-swagger-ui.md) (Swagger).
 
 Сторінка — **опис стану**, а не план. Чого на сервері ще немає, позначено
 `TO-BE`. Коли щось на сервері змінюється, ця сторінка й `infra/server/`
@@ -10,7 +13,9 @@
 
 **Секретів тут немає й не буде:** ні паролів, ні токенів, ні вмісту `.env`.
 Їх власник тримає в менеджері паролів. IP сервера теж там; публічне ім'я
-`api.bud-prostir.duckdns.org` є в `Caddyfile`, бо без нього HTTPS не працює.
+`garageos.duckdns.org` є в `Caddyfile`, бо без нього HTTPS не працює. Ім'я
+зареєстроване в DuckDNS окремо від інших проєктів на сервері; переїзд сервера —
+це зміна IP у DuckDNS, а не нова збірка застосунку.
 
 ## Стан (2026-12-23)
 
@@ -20,12 +25,15 @@
 | Docker + Compose plugin | встановлено |
 | Мережа `shared` | створено |
 | Postgres у `/srv/postgres` | працює, `healthy` |
-| Ролі й бази в Postgres | `garageos` створено, таблиць ще немає |
+| Ролі й бази в Postgres | `garageos` створено, схема накочена |
 | `TZ: Europe/Kyiv` у Postgres | `TO-BE`: файл у репозиторії оновлено, на сервер ще не скопійовано |
 | Caddy у `/srv/caddy` | `TO-BE` |
-| `GarageOS.Api` + бот у `/srv/garageos-api` | `TO-BE`. Поки API працює лише локально |
-| Окремий бот для локальної розробки | `TO-BE` |
-| Міграції в серверній базі | `TO-BE` |
+| `GarageOS.Api` у `/srv/garageos-api` | `TO-BE`. Поки API працює лише локально |
+| `GarageOS.BotHost` у `/srv/garageos-bot` | `TO-BE` |
+| Окремий бот для локальної розробки | `@krat1_bot`, у user secrets на ПК |
+| Міграції в серверній базі | накочено 12, до `20261028203217_DropReminders` |
+| Секрети в GitHub (середовище `production`) | внесено |
+| Workflow `Deploy` на `main` | `TO-BE`: файл є на `development` |
 | Бекап за розкладом | `TO-BE` |
 
 ## Розкладка
@@ -39,23 +47,29 @@
 | `/srv/postgres/.env` (`chmod 600`) | [infra/server/postgres/.env.example](../../infra/server/postgres/.env.example) | пароль суперкористувача `postgres` |
 | `/srv/caddy/compose.yml` | [infra/server/caddy/compose.yml](../../infra/server/caddy/compose.yml) | HTTPS-проксі, єдиний контейнер із публічними портами |
 | `/srv/caddy/Caddyfile` | [infra/server/caddy/Caddyfile](../../infra/server/caddy/Caddyfile) | які імена куди ведуть |
-| `/srv/garageos-api/compose.yml` | [infra/server/garageos-api/compose.yml](../../infra/server/garageos-api/compose.yml) | `GarageOS.Api` разом із ботом |
-| `/srv/garageos-api/.env` (`chmod 600`) | [infra/server/garageos-api/.env.example](../../infra/server/garageos-api/.env.example) | рядок підключення, `Jwt__Key`, `Telegram__BotToken` |
-| — (запускається на ПК) | [infra/server/garageos-api/deploy.ps1](../../infra/server/garageos-api/deploy.ps1) | збирає образ API й везе його на сервер |
+| `/srv/garageos-api/compose.yml` | [infra/server/garageos-api/compose.yml](../../infra/server/garageos-api/compose.yml) | `GarageOS.Api`; **копіює workflow** |
+| `/srv/garageos-api/.env` (`600`) | [infra/server/garageos-api/.env.example](../../infra/server/garageos-api/.env.example) | рядок підключення, `Jwt__Key`, `Telegram__BotToken`; **пише workflow** із секретів GitHub, руками не правиться |
+| `/srv/garageos-bot/compose.yml` | [infra/server/garageos-bot/compose.yml](../../infra/server/garageos-bot/compose.yml) | `GarageOS.BotHost`; **копіює workflow** |
+| `/srv/garageos-bot/.env` (`600`) | [infra/server/garageos-bot/.env.example](../../infra/server/garageos-bot/.env.example) | рядок підключення, `Telegram__BotToken`; **пише workflow** |
+| — (GitHub Actions) | [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml) | збирає образи, везе на сервер, перезапускає API та/або бота; **міграцій не застосовує** |
 
 Порядок правки: спершу файл у репозиторії, потім копія на сервер
-(`scp` або вручну), потім `docker compose up -d` у його теці.
+(`scp` або вручну), потім `docker compose up -d` у його теці. Файли
+`garageos-api` і `garageos-bot` копіює сам workflow випуску, але теки
+`/srv/garageos-api` і `/srv/garageos-bot` створюються раз вручну (`/srv`
+належить root).
 
 ```mermaid
 flowchart LR
-    PC["ПК розробника<br>DBeaver / psql / deploy.ps1"]
+    PC["ПК розробника<br>DBeaver / psql"]
     PHONE["Телефон<br>GarageOSMobile"]
     TG["Telegram Bot API"]
     subgraph srv["Сервер (Ubuntu + Docker)"]
         direction LR
         subgraph net["мережа shared"]
             CADDY["caddy<br>:80 :443"]
-            API["garageos-api<br>API + бот"]
+            API["garageos-api<br>API, надсилає коди"]
+            BOT["garageos-bot<br>long polling"]
             PG[("postgres<br>postgres:18-alpine")]
             OTHER["сервіси інших<br>користувачів"]
         end
@@ -63,11 +77,14 @@ flowchart LR
         PHOTOS[("том garageos-photos")]
         LO["127.0.0.1:5432"]
     end
-    PHONE -- "HTTPS<br>api.bud-prostir.duckdns.org" --> CADDY
+    PHONE -- "HTTPS<br>garageos.duckdns.org" --> CADDY
     CADDY -- "garageos-api:8080" --> API
-    API -- "long polling" --> TG
+    API -- "sendMessage" --> TG
+    BOT -- "getUpdates" --> TG
+    BOT -- "Host=postgres" --> PG
     PC -- "SSH-тунель<br>localhost:5433 → 5432" --> LO
-    PC -- "scp образу" --> API
+    GH["GitHub Actions<br>Deploy"] -- "SSH: образи, .env" --> API
+    GH -- "SSH" --> BOT
     LO --> PG
     API -- "Host=postgres" --> PG
     OTHER -- "Host=postgres" --> PG
@@ -86,7 +103,9 @@ flowchart LR
 | контейнер | `caddy` | `/srv/caddy` | **єдиний** із публічними портами: 80, 443 (TCP і UDP) |
 | том | `caddy_data` | `/srv/caddy` | сертифікати Let's Encrypt; втрата = перевипуск, а він обмежений лімітами |
 | контейнер | `garageos-api` | `/srv/garageos-api` | портів не публікує, доступний лише через Caddy |
-| образ | `garageos-api:latest`, `:previous` | `deploy.ps1` | реєстру немає: образ приходить файлом; `:previous` — для відкату |
+| образ | `garageos-api:latest`, `:previous` | workflow `Deploy` | реєстру немає: образ приходить через `docker load`; `:previous` — для відкату |
+| контейнер | `garageos-bot` | `/srv/garageos-bot` | портів немає зовсім: лише вихідні запити до Telegram |
+| образ | `garageos-bot:latest`, `:previous` | workflow `Deploy` | так само, як образ API |
 | том | `garageos-photos` | `/srv/garageos-api` | фото, `Storage__PhotosRoot=/data/photos`; **у дамп Postgres не входять** |
 
 ## Postgres: ролі й бази
@@ -97,7 +116,7 @@ flowchart LR
 | Роль | База | Для кого | Стан |
 |---|---|---|---|
 | `postgres` | — | адміністрування | є |
-| `garageos` | `garageos` | `GarageOS.Api` | є, `CONNECT` лише власнику; міграції ще не застосовано |
+| `garageos` | `garageos` | `GarageOS.Api`, `GarageOS.BotHost` | є, `CONNECT` лише власнику; власник таблиць |
 
 Створити роль і базу (паролі — з менеджера паролів, сюди не пишуться):
 
@@ -149,41 +168,76 @@ user secrets ([05-cross-cutting.md](05-cross-cutting.md)).
 **Підключення сервісу на сервері** — через мережу `shared`, `Host=postgres`,
 порт 5432. Через `localhost` контейнер бази не бачить.
 
-## GarageOS.Api
+## GarageOS.Api і бот
 
-API й бот — один процес, один контейнер. Бот працює через long polling: він
-сам ходить до Telegram, тож вхідного порту для нього не треба.
+Два процеси, два контейнери ([ADR-0037](adr/0037-bot-in-its-own-process.md)):
 
-**Один токен бота — один процес.** Telegram віддає апдейти лише одному
-`getUpdates`. Якщо локальний API запущений з тим самим токеном, що й
-серверний, обидва отримують `409 Conflict`, і коди входу губляться. Тому для
-розробки є окремий бот: його токен і нік лежать у user secrets на ПК
-(`Telegram:BotToken`, `Telegram:BotUsername`), а серверний — у
-`/srv/garageos-api/.env`.
+- **`garageos-api`** обслуговує застосунок і **надсилає** коди входу в
+  Telegram. Swagger UI — `https://garageos.duckdns.org/swagger`, вимикається
+  `Swagger__Enabled: "false"` у compose ([ADR-0038](adr/0038-swagger-ui.md)).
+- **`garageos-bot`** **слухає** апдейти (`/start`, «Поділитися номером») через
+  long polling. Портів не має: він сам ходить до Telegram.
 
-**Випуск нової версії** — з ПК, з кореня репозиторію:
+Поки бот лежить, уже активовані люди входять як і раніше, бо коди надсилає API.
+Не працюють лише нові `/start`.
+
+**Один токен бота — один процес, що слухає.** Telegram віддає апдейти лише
+одному `getUpdates`. Якщо бот запущений локально з тим самим токеном, що й
+серверний, обидва отримують `409 Conflict`, і апдейти губляться. Тому для
+розробки є окремий бот `@krat1_bot`: його токен і нік лежать у user secrets на
+ПК (`Telegram:BotToken`, `Telegram:BotUsername`). Серверний `@garage_0S_bot`
+має токен у секреті GitHub `TELEGRAM_BOT_TOKEN`.
+
+**Міграції — лише руками, до випуску.** Workflow схему бази не чіпає. Нова
+міграція накочується з ПК через SSH-тунель, а вже потім випускається код, якому
+вона потрібна:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File infra\server\garageos-api\deploy.ps1
+ssh -N -L 5433:localhost:5432 garage
 ```
-
-Скрипт збирає образ, передає його файлом через `scp`, на сервері позначає
-поточний як `:previous` і перезапускає контейнер. Міграції він **не**
-застосовує. Якщо в релізі є нова міграція, її застосовують **до** випуску
-через тунель:
-
 ```powershell
-dotnet ef database update --project GarageOSWeb\GarageOS.DAL --startup-project GarageOSWeb\GarageOS.Api --connection "Host=localhost;Port=5433;Database=garageos;Username=garageos;Password=..."
+cd GarageOSWeb
+dotnet ef database update --project GarageOS.DAL --startup-project GarageOS.Api --connection "Host=localhost;Port=5433;Database=garageos;Username=garageos;Password=..."
 ```
+
+Що саме застосовано, видно в таблиці `"__EFMigrationsHistory"`. Накочену
+міграцію варто записати в журнал унизу сторінки.
+
+**Випуск нової версії** — лише вручну: GitHub → Actions → **Deploy** →
+**Run workflow** з гілки `main`, ціль `all`, `api` або `bot`. Workflow збирає
+образи, копіює `compose.yml`, переписує `.env` із секретів і перезапускає
+контейнери ([ADR-0036](adr/0036-deploy-from-github-actions.md)). Реліз зі
+зміною схеми: спершу міграція, потім `all`.
+
+**Версія.** Перед випуском підніми `App:Version` в `appsettings.json` того
+процесу, що випускаєш (`GarageOS.Api` чи `GarageOS.BotHost`). Що працює зараз:
+`https://garageos.duckdns.org/app-version` для API, команда `/version` у чаті
+`@garage_0S_bot` для бота ([ADR-0039](adr/0039-app-version.md)).
+
+**Секрети** — Settings → Environments → `production`:
+
+| Секрет | Що це |
+|---|---|
+| `SSH_HOST`, `SSH_USER` | куди й ким заходити |
+| `SSH_PRIVATE_KEY` | окремий ключ `github-actions-deploy`, без фрази |
+| `SSH_KNOWN_HOSTS` | ключ сервера, рядок `<IP> ssh-ed25519 …` з `known_hosts` |
+| `DB_PASSWORD` | **лише пароль** ролі `garageos`; рядок підключення складає workflow |
+| `JWT_KEY` | ключ підпису access-JWT; зміна лише вимагає нових access-токенів, і клієнт отримує їх сам |
+| `TELEGRAM_BOT_TOKEN` | токен `@garage_0S_bot` |
+
+Змінити секрет означає змінити його в GitHub і запустити workflow. Відкликати
+доступ GitHub означає видалити рядок `github-actions-deploy` з
+`~/.ssh/authorized_keys` на сервері.
 
 **Відкат** на попередню версію (на сервері):
 
 ```bash
 docker tag garageos-api:previous garageos-api:latest && cd /srv/garageos-api && docker compose up -d
+docker tag garageos-bot:previous garageos-bot:latest && cd /srv/garageos-bot && docker compose up -d
 ```
 
 **Мобільний застосунок** ходить на сервер, коли зібраний з
-`EXPO_PUBLIC_API_URL=https://api.bud-prostir.duckdns.org`
+`EXPO_PUBLIC_API_URL=https://garageos.duckdns.org`
 ([ADR-0008](adr/0008-mobile-http-transport.md)).
 
 ## Новий сервіс
@@ -237,6 +291,8 @@ docker run --rm -v garageos-photos:/data:ro -v ~/:/backup alpine tar czf /backup
 
 | Дата | Що |
 |---|---|
+| 2026-12-24 | Накочено ідемпотентний SQL-скрипт (`dotnet ef migrations script --idempotent`) з 12 міграціями від імені `garageos` |
+| 2026-12-24 | Створено теки `/srv/garageos-api` і `/srv/garageos-bot`, власник `maksym` |
 | 2026-12-23 | Вхід за SSH-ключем з ПК власника, аліас `garage` |
 | 2026-12-23 | Створено роль і базу `garageos`, `REVOKE CONNECT ... FROM PUBLIC` |
 | 2026-12-23 | Користувача додано в групу `docker`. Створено мережу `shared`, запущено Postgres у `/srv/postgres` |

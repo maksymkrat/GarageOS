@@ -4,6 +4,8 @@ internal static class BotTexts
 {
     public const string ShareButton = "Поділитися номером";
 
+    public const string Version = "Бот <b>GarageOS</b>, версія <code>{0}</code>.";
+
     public const string AskPhone =
         """
         Вітаю в <b>GarageOS</b>.

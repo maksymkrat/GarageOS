@@ -8,7 +8,11 @@ namespace GarageOS.Telegram.Bot;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddTelegramBot(this IServiceCollection services)
+    /// <summary>
+    /// Bot client and outgoing messages (login codes). Safe in any number of processes:
+    /// sending does not compete for updates.
+    /// </summary>
+    public static IServiceCollection AddTelegramClient(this IServiceCollection services)
     {
         services.AddSingleton<ITelegramBotClient>(sp =>
         {
@@ -17,8 +21,20 @@ public static class DependencyInjection
             return new TelegramBotClient(options.BotToken);
         });
 
-        services.AddSingleton<BotUpdateHandler>();
         services.AddSingleton<ITelegramNotifier, TelegramNotifier>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Long polling for incoming updates (/start, shared contact). Exactly one process per
+    /// bot token may run this: Telegram hands updates to a single getUpdates caller.
+    /// </summary>
+    public static IServiceCollection AddTelegramPolling(this IServiceCollection services)
+    {
+        services.AddTelegramClient();
+
+        services.AddSingleton<BotUpdateHandler>();
         services.AddHostedService<TelegramBotHostedService>();
 
         return services;

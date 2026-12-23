@@ -1,21 +1,25 @@
 # Mirror of /srv/garageos-api/compose.yml on the server.
-# GarageOS.Api with the Telegram bot in the same process (long polling).
-# Layout and commands: docs/atlas/08-server.md, decision: ADR-0035.
+# GarageOS.Api. Sends login codes to Telegram; polling lives in garageos-bot (ADR-0037).
+# Layout and commands: docs/atlas/08-server.md, decisions: ADR-0035, ADR-0036, ADR-0037.
+# Copied here by the Deploy workflow on every run: edit the repo, not the server.
 
 services:
   api:
-    # Built on the developer's PC and shipped by deploy.ps1 (docker save/load);
+    # Built by the Deploy workflow and shipped with docker save/load;
     # there is no registry, so compose must never try to pull it.
     image: garageos-api:latest
     pull_policy: never
     container_name: garageos-api
     restart: unless-stopped
-    # Secrets: connection string, Jwt__Key, Telegram__BotToken. See .env.example.
+    # Written by the workflow from GitHub secrets. Shape: .env.example.
     env_file: .env
     environment:
       # TimeProvider.GetLocalNow() takes the process zone; "today" is Kyiv's.
       TZ: Europe/Kyiv
       Storage__PhotosRoot: /data/photos
+      # Swagger UI at /swagger. Lists every route publicly; the routes still demand a token.
+      # Set to "false" to hide it.
+      Swagger__Enabled: "true"
     volumes:
       # Photos are not in the Postgres dump (ADR-0026): this volume is backed up on its own.
       - photos:/data/photos

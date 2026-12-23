@@ -12,7 +12,7 @@
 | `docs/atlas/` | Атлас архітектури: межі, домени, модель даних, API, ADR | Markdown + Mermaid |
 | `garage-erd.drawio` | Рукописна ER-схема домену, спільна для обох частин | draw.io |
 | `AGENTS.md` | Спільні правила для агентів (`CLAUDE.md` -> `@AGENTS.md`) | — |
-| `.claude/skills/up/` | Скіл запуску стека: Docker -> БД -> міграції -> API з ботом -> Metro | — |
+| `.claude/skills/up/` | Скіл запуску стека: Docker -> БД -> міграції -> API -> бот -> Metro | — |
 | `.mcp.json` | MCP-сервери проєкту (drawio, figma) — діють на весь монорепо | — |
 
 ## Запуск
@@ -51,8 +51,14 @@ docker compose up -d                      # PostgreSQL 18 на 5432
 dotnet user-secrets set "ConnectionStrings:Garage" "Host=localhost;Port=5432;Database=garageos;Username=postgres;Password=pass" --project GarageOS.Api
 
 dotnet ef database update --project GarageOS.DAL --startup-project GarageOS.Api
-dotnet run --project GarageOS.Api
+dotnet run --project GarageOS.Api       # API на http://localhost:5101, Swagger — /swagger
+dotnet run --project GarageOS.BotHost   # бот, у другому терміналі
 ```
+
+API й бот — **два процеси** ([ADR-0037](docs/atlas/adr/0037-bot-in-its-own-process.md)):
+API надсилає коди входу, бот слухає `/start` і «Поділитися номером». Обидва
+читають ті самі user secrets. Бот потрібен лише для першої активації номера;
+для повторного входу досить API.
 
 Потрібен .NET SDK 10 і Docker. Базу `garageos` створює сама EF під час
 `database update` — у контейнері її немає. Міграції генеруються без запущеної
@@ -66,7 +72,7 @@ dotnet run --project GarageOS.Api
 **не містить** — це окрема річ для бекапу.
 
 **Бот для розробки — окремий**, не той, що на сервері: Telegram віддає
-апдейти лише одному процесу на токен, і локальний API забирав би коди входу в
+апдейти лише одному процесу на токен, і локальний бот забирав би апдейти в
 серверного ([ADR-0035](docs/atlas/adr/0035-api-on-the-server.md)). Створи свого
 в @BotFather і поклади обидва значення в user secrets:
 
