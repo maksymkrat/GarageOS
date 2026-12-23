@@ -1,0 +1,39 @@
+# Mirror of /srv/postgres/compose.yml on the server.
+# Layout, commands and who owns what: docs/atlas/08-server.md (ADR-0034).
+# Edit here first, then copy to the server — never the other way round silently.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      # Superuser "postgres". Read only when the volume is empty (first start);
+      # changing it later in .env has no effect — use ALTER USER instead.
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      # Domain dates are calendar days, so "today" must be Kyiv's — same as
+      # GarageOSWeb/docker-compose.yml for local development.
+      TZ: Europe/Kyiv
+    ports:
+      # Loopback only: reachable from the server itself and over an SSH tunnel,
+      # never from the internet. Docker bypasses ufw, so 0.0.0.0 would be public.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # postgres:18 changed its layout: mount /var/lib/postgresql, not .../data.
+      - pgdata:/var/lib/postgresql
+    networks:
+      - shared
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  pgdata:
+    # Fixed name, so the volume does not depend on the folder (project) name.
+    name: pgdata
+
+networks:
+  shared:
+    # Created once by hand: docker network create shared
+    external: true

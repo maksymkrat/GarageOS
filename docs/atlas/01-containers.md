@@ -86,8 +86,10 @@ export function getClientVehicles(): Promise<ClientVehicle[]> {
 
 - **mobile** — збірка Expo (EAS або локально), плюс web-таргет через
   `react-native-web`.
-- **api** — контейнер Linux; `Dockerfile` уже є в `GarageOSWeb/GarageOS.Api/`,
-  `DockerDefaultTargetOS=Linux` у csproj.
+- **api** — контейнер Linux з `GarageOSWeb/GarageOS.Api/Dockerfile` (.NET 10).
+  На сервері він стоїть за Caddy з HTTPS, образ привозить
+  `infra/server/garageos-api/deploy.ps1`
+  ([ADR-0035](adr/0035-api-on-the-server.md)).
 - Базова URL-адреса API береться з `EXPO_PUBLIC_API_URL`, а якщо її немає — з
   адреси Metro плюс порт `5101`. Тому телефон у тій самій Wi-Fi працює без
   налаштування, а release-білд обов'язково отримує змінну
@@ -95,5 +97,8 @@ export function getClientVehicles(): Promise<ClientVehicle[]> {
 - **фото** — тека `Storage:PhotosRoot` мусить бути змонтованим томом поза
   текою публікації; інакше знімки зникнуть із наступним деплоєм, а дамп
   Postgres їх не містить ([ADR-0026](adr/0026-vehicle-photo-storage.md)).
+- **сервер** — власний Ubuntu з Docker, compose на кожен сервіс і спільна
+  мережа `shared`. Що там стоїть насправді — [08-server.md](08-server.md)
+  ([ADR-0034](adr/0034-server-docker-layout.md)).
 
 → Далі: [02 · Домени](02-domains.md)

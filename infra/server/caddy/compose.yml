@@ -1,0 +1,30 @@
+# Mirror of /srv/caddy/compose.yml on the server.
+# The only container with public ports: terminates HTTPS (Let's Encrypt, automatic)
+# and forwards each site to its container on the shared network. Sites: Caddyfile.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"         # HTTP: certificate challenge and redirect to HTTPS
+      - "443:443"       # HTTPS
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates live here; losing the volume means re-issuing them (rate-limited).
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - shared
+
+volumes:
+  caddy_data:
+    name: caddy_data
+  caddy_config:
+    name: caddy_config
+
+networks:
+  shared:
+    external: true

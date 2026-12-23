@@ -65,6 +65,16 @@ dotnet run --project GarageOS.Api
 ([ADR-0026](docs/atlas/adr/0026-vehicle-photo-storage.md)). Дамп Postgres фото
 **не містить** — це окрема річ для бекапу.
 
+**Бот для розробки — окремий**, не той, що на сервері: Telegram віддає
+апдейти лише одному процесу на токен, і локальний API забирав би коди входу в
+серверного ([ADR-0035](docs/atlas/adr/0035-api-on-the-server.md)). Створи свого
+в @BotFather і поклади обидва значення в user secrets:
+
+```bash
+dotnet user-secrets set "Telegram:BotToken" "<токен бота для розробки>" --project GarageOS.Api
+dotnet user-secrets set "Telegram:BotUsername" "<нік бота для розробки>" --project GarageOS.Api
+```
+
 User secrets читаються **лише в середовищі Development**. `dotnet run` із
 профілем за замовчуванням це забезпечує; якщо запускаєш із
 `--no-launch-profile`, задай `ASPNETCORE_ENVIRONMENT=Development` явно.
@@ -72,4 +82,4 @@ User secrets читаються **лише в середовищі Development**
 ## Конвенції
 
 - Один git-репозиторій на весь проєкт; кожна частина живе у своїй теці та має власні залежності.
-- Коміти бажано префіксувати частиною, якої вони стосуються: `mobile:`, `api:`, `repo:`.
+- Коміти бажано префіксувати частиною, якої вони стосуються: `mobile:`, `api:`, `infra:`, `repo:`.

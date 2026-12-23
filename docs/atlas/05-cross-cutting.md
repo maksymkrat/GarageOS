@@ -234,8 +234,10 @@ class ApiError extends Error {
 | Рівні логування сервера | `GarageOSWeb/GarageOS.Api/appsettings.json` | без змін |
 | Конфіг входу без секретів | `appsettings.json` — `Jwt:Issuer`, `Telegram:OwnerId`, `LoginCode:*` | без змін |
 | Строки сесії | `Jwt:AccessLifetime` 15 хв, `Jwt:RefreshLifetime` 14 год ([ADR-0028](adr/0028-session-lasts-a-working-day.md)) | без змін |
-| Секрети сервера | user secrets — рядок підключення, `Jwt:Key`, `Telegram:BotToken` | змінні середовища на проді (`ConnectionStrings__Garage` тощо) |
-| Корінь сховища фото | `Storage:PhotosRoot`; порожньо = `GarageOSWeb/_data/photos` у Development | `Storage__PhotosRoot` змінною середовища, змонтований том ([ADR-0026](adr/0026-vehicle-photo-storage.md)) |
+| Секрети сервера | user secrets — рядок підключення, `Jwt:Key`, `Telegram:BotToken`; локально — **окремий бот**, його `Telegram:BotUsername` теж у user secrets | на сервері — `/srv/garageos-api/.env`: `ConnectionStrings__Garage`, `Jwt__Key`, `Telegram__BotToken` ([ADR-0035](adr/0035-api-on-the-server.md), `TO-BE`) |
+| Корінь сховища фото | `Storage:PhotosRoot`; порожньо = `GarageOSWeb/_data/photos` у Development | на сервері — `Storage__PhotosRoot=/data/photos`, том `garageos-photos` ([ADR-0026](adr/0026-vehicle-photo-storage.md), `TO-BE`) |
+| Часовий пояс процесу | пояс ПК | `TZ: Europe/Kyiv` у compose API й Postgres на сервері ([ADR-0035](adr/0035-api-on-the-server.md)) |
+| IP клієнта за проксі | — | `UseForwardedHeaders`: `X-Forwarded-For` від Caddy, на ньому тримається ліміт `/auth/*` ([ADR-0035](adr/0035-api-on-the-server.md)) |
 | Секрети клієнта | немає й не передбачаються | — (`.gitignore` уже закриває `.env`, `appsettings.Local.json`) |
 
 Бракує будь-якого з трьох серверних секретів — застосунок падає на старті з

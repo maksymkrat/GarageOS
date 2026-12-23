@@ -49,3 +49,5 @@ ADR фіксує **одне** рішення: контекст, вибір, ал
 | [0031](0031-ready-is-the-terminal-state.md) | `ready` — кінцевий стан; дошка робіт показує лише активні авто | Accepted |
 | [0032](0032-new-order-puts-the-car-in-work.md) | Новий наряд сам ставить авто в `in_work` | Accepted |
 | [0033](0033-browser-demo-without-server.md) | Веб-демо працює без сервера: `EXPO_PUBLIC_DEMO` підміняє транспорт | Proposed |
+| [0034](0034-server-docker-layout.md) | Сервер: compose на сервіс, спільна мережа `shared`, опис у `infra/server/` | Accepted |
+| [0035](0035-api-on-the-server.md) | API на сервері: Caddy з HTTPS, образ файлом, окремий бот для розробки | Accepted |

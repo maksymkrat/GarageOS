@@ -17,7 +17,8 @@
 | Межі системи, актори, сценарії, якісні атрибути | [atlas/00-overview.md](atlas/00-overview.md) | 9 |
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 29 ADR | 5–36 кожен |
+| Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 35 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -55,7 +56,8 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.Services/     сервіси, Dtos/ Mapping/ Photos/ Security/ Exceptions/
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
   GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок)
-docs/atlas/              атлас + 29 ADR
+docs/atlas/              атлас + 35 ADR
+infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)
 garage-login-flow.drawio докладна схема входу (дублює Mermaid в ADR-0007)
 ```
@@ -278,6 +280,15 @@ Metro з Fast Refresh сам доставляє кожне збереження 
 застосунок падає на старті з підказкою, і це навмисно. Деталі запуску — в
 [README](../README.md).
 
+**Сервер** — власний Ubuntu з Docker: Postgres у `/srv/postgres`, порт лише на
+`127.0.0.1`, з ПК — SSH-тунель на `localhost:5433`. API з ботом — у
+`/srv/garageos-api` за Caddy (`https://api.bud-prostir.duckdns.org`), образ
+везе `infra/server/garageos-api/deploy.ps1`, міграції — до випуску через тунель
+([ADR-0035](atlas/adr/0035-api-on-the-server.md)). Локально — **окремий бот**:
+один токен не можуть слухати два процеси. Стан, розкладка й журнал
+ручних змін — [atlas/08-server.md](atlas/08-server.md), compose-файли — в
+`infra/server/`. Паролів у репозиторії немає: їх тримає власник.
+
 Expo змінився: перед написанням коду клієнта читай версійні доки
 https://docs.expo.dev/versions/v58.0.0/.
 
@@ -302,6 +313,7 @@ https://docs.expo.dev/versions/v58.0.0/.
 | рішення, що зачіпає межі, контракт, модель чи вибір технології | новий [ADR](atlas/adr/README.md) |
 | новий доменний термін | [07-glossary.md](atlas/07-glossary.md) **перед** кодом |
 | екран, спільний компонент або токени мобілки | файл Figma «Екрани застосунку» |
+| щось на сервері (тека, compose, мережа, том, роль у Postgres) | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` |
 | щось із написаного в цьому файлі | цей файл |
 
 Повні формулювання — правила 2, 3, 5 і 8 в [AGENTS.md](../AGENTS.md).

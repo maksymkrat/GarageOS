@@ -8,6 +8,7 @@ using GarageOS.Services.Photos;
 using GarageOS.Services.Security;
 using GarageOS.Telegram.Bot;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -80,6 +81,17 @@ builder.Services.AddAuthorization(options => options.AddPolicy(
     AuthPolicies.Master,
     policy => policy.RequireClaim(AccessTokenFactory.MasterClaim, "true")));
 
+// On the server the API sits behind Caddy on the docker network and publishes no
+// port of its own, so the only peer that can set X-Forwarded-For is the proxy.
+// Without this every request would look like it came from Caddy, and the auth
+// rate limit below would become one shared bucket for all users.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddRateLimiter(limiter =>
 {
     limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -106,6 +118,7 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
