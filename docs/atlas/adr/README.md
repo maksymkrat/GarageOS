@@ -48,3 +48,4 @@ ADR фіксує **одне** рішення: контекст, вибір, ал
 | [0030](0030-drop-reminders.md) | Нагадування прибрані: домен, ендпойнт і таблиця | Accepted |
 | [0031](0031-ready-is-the-terminal-state.md) | `ready` — кінцевий стан; дошка робіт показує лише активні авто | Accepted |
 | [0032](0032-new-order-puts-the-car-in-work.md) | Новий наряд сам ставить авто в `in_work` | Accepted |
+| [0033](0033-browser-demo-without-server.md) | Веб-демо працює без сервера: `EXPO_PUBLIC_DEMO` підміняє транспорт | Proposed |

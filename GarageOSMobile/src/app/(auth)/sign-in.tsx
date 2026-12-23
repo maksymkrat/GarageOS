@@ -2,6 +2,7 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { demo } from '@/api/client';
 import {
   AuthButton,
   AuthHint,
@@ -25,6 +26,8 @@ export default function SignInScreen() {
   const bot = useBotInfo();
 
   async function openBot() {
+    if (demo !== null) return demo.explainSignIn();
+
     if (!bot.data) return;
 
     try {

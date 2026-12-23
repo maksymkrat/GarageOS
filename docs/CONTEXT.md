@@ -164,6 +164,10 @@ claim `sub`, тож той самий `GET /my-vehicles` із різними т�
 адреси Metro (`Constants.expoConfig.hostUri`) + порт `5101`
 ([ADR-0008](atlas/adr/0008-mobile-http-transport.md)).
 
+**Веб-демо** (`npm run build:demo`) сервера не має: `src/demo/backend.ts`
+відповідає на ті самі ендпойнти з `localStorage`. Міняєш ендпойнт чи серверне
+правило — онови й його ([ADR-0033](atlas/adr/0033-browser-demo-without-server.md)).
+
 **Ключі кешу** — `src/queries/keys.ts`. Оплата й створення авто рухають авто,
 наряди й гроші водночас, тож скидаються разом одним хелпером
 `invalidateOrderWorld`.

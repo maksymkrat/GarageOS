@@ -11,7 +11,7 @@ import {
 } from 'react';
 
 import { refreshSession, signOut as signOutRequest } from '@/api/auth';
-import { ApiError, setAccessToken, setUnauthorizedHandler } from '@/api/client';
+import { ApiError, demo, setAccessToken, setUnauthorizedHandler } from '@/api/client';
 import type { Session } from '@/types/domain';
 
 const STORE_KEY = 'garageos.session';
@@ -26,6 +26,8 @@ interface SessionValue {
 const SessionContext = createContext<SessionValue | null>(null);
 
 async function save(session: Session | null): Promise<void> {
+  if (demo !== null) return demo.saveSession(session);
+
   try {
     if (session === null) await SecureStore.deleteItemAsync(STORE_KEY);
     else await SecureStore.setItemAsync(STORE_KEY, JSON.stringify(session));
@@ -35,6 +37,8 @@ async function save(session: Session | null): Promise<void> {
 }
 
 async function load(): Promise<Session | null> {
+  if (demo !== null) return demo.loadSession();
+
   try {
     const stored = await SecureStore.getItemAsync(STORE_KEY);
 

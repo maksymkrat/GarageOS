@@ -14,7 +14,26 @@ export class ApiError extends Error {
   }
 }
 
+// The condition is inlined at build time, so a regular build carries neither
+// the demo backend nor its data.
+export const demo =
+  process.env.EXPO_PUBLIC_DEMO === '1'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('@/demo/backend') as typeof import('@/demo/backend'))
+    : null;
+
+async function fromDemo<T>(answer: Promise<T>, endpoint: string): Promise<T> {
+  try {
+    return await answer;
+  } catch (cause) {
+    const status = demo !== null && cause instanceof demo.DemoError ? cause.status : 500;
+    throw new ApiError(cause instanceof Error ? cause.message : String(cause), endpoint, status);
+  }
+}
+
 function resolveBaseUrl(): string {
+  if (demo !== null) return '';
+
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (configured) return configured.replace(/\/+$/, '');
 
@@ -87,6 +106,8 @@ async function renewed(path: string, status: number, retried: boolean): Promise<
 }
 
 export function authorizedSource(path: string): { uri: string; headers?: Record<string, string> } {
+  if (demo !== null) return demo.photoSource(path);
+
   return {
     uri: `${baseUrl}${path}`,
     ...(accessToken === null ? null : { headers: { Authorization: `Bearer ${accessToken}` } }),
@@ -94,6 +115,8 @@ export function authorizedSource(path: string): { uri: string; headers?: Record<
 }
 
 export async function request<T>(endpoint: string, body?: unknown, retried = false): Promise<T> {
+  if (demo !== null) return fromDemo(demo.handle<T>(endpoint, body), endpoint);
+
   const { method, path } = split(endpoint);
 
   let response: Response;
@@ -132,6 +155,8 @@ export async function request<T>(endpoint: string, body?: unknown, retried = fal
 // fetch on purpose — setting it by hand drops the multipart boundary, and the
 // server then reads an empty form.
 export async function upload<T>(endpoint: string, file: UploadFile, retried = false): Promise<T> {
+  if (demo !== null) return fromDemo(demo.handleUpload<T>(endpoint, file.uri), endpoint);
+
   const { method, path } = split(endpoint);
 
   const form = new FormData();
