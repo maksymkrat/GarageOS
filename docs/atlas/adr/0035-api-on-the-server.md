@@ -1,6 +1,6 @@
 # ADR-0035 · API на сервері: Caddy з HTTPS, образ файлом, окремий бот для розробки
 
-**Статус:** Accepted, доставку образу й `.env` замінено [ADR-0036](0036-deploy-from-github-actions.md) · **Дата:** 2026-12-23
+**Статус:** Accepted, доставку образу й `.env` замінено [ADR-0036](0036-deploy-from-github-actions.md), Caddy — [ADR-0040](0040-host-nginx-instead-of-caddy.md) · **Дата:** 2026-12-23
 
 ## Контекст
 

@@ -25,7 +25,10 @@ services:
       - photos:/data/photos
     networks:
       - shared
-    # No published ports: reachable only through Caddy on the shared network.
+    ports:
+      # Loopback only: the host's nginx proxies garageos.duckdns.org here (infra/server/nginx).
+      # Never 0.0.0.0 — Docker bypasses ufw, and the API would be public without HTTPS.
+      - "127.0.0.1:5101:8080"
 
 volumes:
   photos:

@@ -91,7 +91,8 @@ export function getClientVehicles(): Promise<ClientVehicle[]> {
 - **mobile** — збірка Expo (EAS або локально), плюс web-таргет через
   `react-native-web`.
 - **api** — контейнер Linux з `GarageOSWeb/GarageOS.Api/Dockerfile` (.NET 10).
-  На сервері він стоїть за Caddy з HTTPS ([ADR-0035](adr/0035-api-on-the-server.md)),
+  На сервері він стоїть за nginx сервера з HTTPS
+  ([ADR-0040](adr/0040-host-nginx-instead-of-caddy.md)),
   випускає його workflow `Deploy` кнопкою з `main`
   ([ADR-0036](adr/0036-deploy-from-github-actions.md)). Swagger UI — `/swagger`
   ([ADR-0038](adr/0038-swagger-ui.md)).

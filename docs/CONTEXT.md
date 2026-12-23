@@ -18,7 +18,7 @@
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
 | Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 39 ADR | 5–36 кожен |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 40 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -57,7 +57,7 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
   GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок, Swagger)
   GarageOS.BotHost/      окремий процес бота: long polling, без HTTP
-docs/atlas/              атлас + 39 ADR
+docs/atlas/              атлас + 40 ADR
 infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
 .github/workflows/       deploy.yml — випуск API та/або бота кнопкою
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)
@@ -289,7 +289,8 @@ Metro з Fast Refresh сам доставляє кожне збереження 
 
 **Сервер** — власний Ubuntu з Docker: Postgres у `/srv/postgres`, порт лише на
 `127.0.0.1`, з ПК — SSH-тунель на `localhost:5433`. API — у
-`/srv/garageos-api` за Caddy (`https://garageos.duckdns.org`), бот — у
+`/srv/garageos-api` за nginx сервера (`https://garageos.duckdns.org`,
+[ADR-0040](atlas/adr/0040-host-nginx-instead-of-caddy.md)), бот — у
 `/srv/garageos-bot`. Випуск — кнопкою: Actions → **Deploy** з `main`, ціль
 `all` / `api` / `bot`; пише `.env` із секретів GitHub, а **міграцій не
 застосовує** — їх власник накочує руками через тунель до випуску

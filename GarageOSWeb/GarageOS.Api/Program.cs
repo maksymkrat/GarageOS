@@ -84,9 +84,9 @@ builder.Services.AddAuthorization(options => options.AddPolicy(
     AuthPolicies.Master,
     policy => policy.RequireClaim(AccessTokenFactory.MasterClaim, "true")));
 
-// On the server the API sits behind Caddy on the docker network and publishes no
-// port of its own, so the only peer that can set X-Forwarded-For is the proxy.
-// Without this every request would look like it came from Caddy, and the auth
+// On the server the API sits behind the host's nginx and publishes its port on
+// 127.0.0.1 only, so whoever sets X-Forwarded-For is already on the machine.
+// Without this every request would look like it came from the proxy, and the auth
 // rate limit below would become one shared bucket for all users.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

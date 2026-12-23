@@ -5,7 +5,8 @@
 [ADR-0035](adr/0035-api-on-the-server.md) (API, HTTPS) і
 [ADR-0036](adr/0036-deploy-from-github-actions.md) (випуск кнопкою з GitHub),
 [ADR-0037](adr/0037-bot-in-its-own-process.md) (бот окремим процесом) і
-[ADR-0038](adr/0038-swagger-ui.md) (Swagger).
+[ADR-0038](adr/0038-swagger-ui.md) (Swagger) і
+[ADR-0040](adr/0040-host-nginx-instead-of-caddy.md) (HTTPS через nginx сервера).
 
 Сторінка — **опис стану**, а не план. Чого на сервері ще немає, позначено
 `TO-BE`. Коли щось на сервері змінюється, ця сторінка й `infra/server/`
@@ -13,7 +14,7 @@
 
 **Секретів тут немає й не буде:** ні паролів, ні токенів, ні вмісту `.env`.
 Їх власник тримає в менеджері паролів. IP сервера теж там; публічне ім'я
-`garageos.duckdns.org` є в `Caddyfile`, бо без нього HTTPS не працює. Ім'я
+`garageos.duckdns.org` є в конфігу nginx, бо без нього HTTPS не працює. Ім'я
 зареєстроване в DuckDNS окремо від інших проєктів на сервері; переїзд сервера —
 це зміна IP у DuckDNS, а не нова збірка застосунку.
 
@@ -27,7 +28,9 @@
 | Postgres у `/srv/postgres` | працює, `healthy` |
 | Ролі й бази в Postgres | `garageos` створено, схема накочена |
 | `TZ: Europe/Kyiv` у Postgres | `TO-BE`: файл у репозиторії оновлено, на сервер ще не скопійовано |
-| Caddy у `/srv/caddy` | `TO-BE` |
+| nginx (у Ubuntu, не в Docker) | працює, тримає 80/443; сайт `budcalc` — інший проєкт, не чіпати |
+| Сертифікат certbot для `garageos.duckdns.org` | видано |
+| Сайт nginx `garageos` | увімкнено; до запуску API відповідає `502` |
 | `GarageOS.Api` у `/srv/garageos-api` | `TO-BE`. Поки API працює лише локально |
 | `GarageOS.BotHost` у `/srv/garageos-bot` | `TO-BE` |
 | Окремий бот для локальної розробки | `@krat1_bot`, у user secrets на ПК |
@@ -45,8 +48,7 @@
 |---|---|---|
 | `/srv/postgres/compose.yml` | [infra/server/postgres/compose.yml](../../infra/server/postgres/compose.yml) | Postgres 18 |
 | `/srv/postgres/.env` (`chmod 600`) | [infra/server/postgres/.env.example](../../infra/server/postgres/.env.example) | пароль суперкористувача `postgres` |
-| `/srv/caddy/compose.yml` | [infra/server/caddy/compose.yml](../../infra/server/caddy/compose.yml) | HTTPS-проксі, єдиний контейнер із публічними портами |
-| `/srv/caddy/Caddyfile` | [infra/server/caddy/Caddyfile](../../infra/server/caddy/Caddyfile) | які імена куди ведуть |
+| `/etc/nginx/sites-available/garageos` | [infra/server/nginx/garageos](../../infra/server/nginx/garageos) | сайт `garageos.duckdns.org`: HTTPS, проксі на `127.0.0.1:5101`; увімкнений симлінком у `sites-enabled` |
 | `/srv/garageos-api/compose.yml` | [infra/server/garageos-api/compose.yml](../../infra/server/garageos-api/compose.yml) | `GarageOS.Api`; **копіює workflow** |
 | `/srv/garageos-api/.env` (`600`) | [infra/server/garageos-api/.env.example](../../infra/server/garageos-api/.env.example) | рядок підключення, `Jwt__Key`, `Telegram__BotToken`; **пише workflow** із секретів GitHub, руками не правиться |
 | `/srv/garageos-bot/compose.yml` | [infra/server/garageos-bot/compose.yml](../../infra/server/garageos-bot/compose.yml) | `GarageOS.BotHost`; **копіює workflow** |
@@ -67,18 +69,20 @@ flowchart LR
     subgraph srv["Сервер (Ubuntu + Docker)"]
         direction LR
         subgraph net["мережа shared"]
-            CADDY["caddy<br>:80 :443"]
             API["garageos-api<br>API, надсилає коди"]
             BOT["garageos-bot<br>long polling"]
             PG[("postgres<br>postgres:18-alpine")]
             OTHER["сервіси інших<br>користувачів"]
         end
+        NGINX["nginx (хост)<br>:80 :443<br>+ сайт budcalc"]
+        APIPORT["127.0.0.1:5101"]
         VOL[("том pgdata")]
         PHOTOS[("том garageos-photos")]
         LO["127.0.0.1:5432"]
     end
-    PHONE -- "HTTPS<br>garageos.duckdns.org" --> CADDY
-    CADDY -- "garageos-api:8080" --> API
+    PHONE -- "HTTPS<br>garageos.duckdns.org" --> NGINX
+    NGINX --> APIPORT
+    APIPORT -- ":8080" --> API
     API -- "sendMessage" --> TG
     BOT -- "getUpdates" --> TG
     BOT -- "Host=postgres" --> PG
@@ -100,9 +104,8 @@ flowchart LR
 | контейнер | `postgres` | `/srv/postgres` | `restart: unless-stopped` |
 | том | `pgdata` | `/srv/postgres` | **усі дані Postgres**; ім'я зафіксоване й не залежить від теки |
 | порт | `127.0.0.1:5432` | `/srv/postgres` | лише loopback. Docker обходить `ufw`, тож `0.0.0.0` відкрив би базу в інтернет |
-| контейнер | `caddy` | `/srv/caddy` | **єдиний** із публічними портами: 80, 443 (TCP і UDP) |
-| том | `caddy_data` | `/srv/caddy` | сертифікати Let's Encrypt; втрата = перевипуск, а він обмежений лімітами |
-| контейнер | `garageos-api` | `/srv/garageos-api` | портів не публікує, доступний лише через Caddy |
+| контейнер | `garageos-api` | `/srv/garageos-api` | порт `127.0.0.1:5101 → 8080`, лише для nginx на тому ж сервері |
+| порт | `127.0.0.1:5101` | `/srv/garageos-api` | лише loopback; `0.0.0.0` відкрив би API в інтернет по HTTP |
 | образ | `garageos-api:latest`, `:previous` | workflow `Deploy` | реєстру немає: образ приходить через `docker load`; `:previous` — для відкату |
 | контейнер | `garageos-bot` | `/srv/garageos-bot` | портів немає зовсім: лише вихідні запити до Telegram |
 | образ | `garageos-bot:latest`, `:previous` | workflow `Deploy` | так само, як образ API |
@@ -240,13 +243,39 @@ docker tag garageos-bot:previous garageos-bot:latest && cd /srv/garageos-bot && 
 `EXPO_PUBLIC_API_URL=https://garageos.duckdns.org`
 ([ADR-0008](adr/0008-mobile-http-transport.md)).
 
+## HTTPS: nginx сервера
+
+nginx встановлений у Ubuntu (не в Docker), тримає 80 і 443 і обслуговує ще й
+`budcalc` — інший проєкт. GarageOS у ньому — окремий сайт
+`/etc/nginx/sites-available/garageos`, що проксує на `127.0.0.1:5101`
+([ADR-0040](adr/0040-host-nginx-instead-of-caddy.md)).
+
+**Будь-яка правка nginx — лише через перевірку**, бо помилка кладе й
+`budcalc`:
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**Перший запуск сайту** (раз):
+
+```bash
+sudo certbot certonly --nginx -d garageos.duckdns.org      # сертифікат, до ввімкнення сайту
+sudo cp /tmp/garageos /etc/nginx/sites-available/garageos  # файл з infra/server/nginx/garageos
+sudo ln -s /etc/nginx/sites-available/garageos /etc/nginx/sites-enabled/garageos
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Поновлює сертифікат таймер certbot (`systemctl list-timers | grep certbot`).
+
 ## Новий сервіс
 
 1. Тека `infra/server/<сервіс>/` з `compose.yml` і, якщо треба, `.env.example`.
 2. У compose: `networks: [shared]` і `shared: external: true`.
 3. Роль і база в Postgres, рядок у таблицю ролей.
-4. Якщо сервіс публічний — блок у `Caddyfile` з його ім'ям і
-   `reverse_proxy <контейнер>:<порт>`. Власних портів сервіс не публікує.
+4. Якщо сервіс публічний — порт `127.0.0.1:<порт>` у його compose, файл сайту в
+   `infra/server/nginx/` і `/etc/nginx/sites-available/`, сертифікат certbot
+   (див. «HTTPS» нижче). На `0.0.0.0` порти не публікуються.
 5. Рядок у таблиці «Розкладка» й «Стан», на діаграмі — вузол.
 6. Копія на сервер у `/srv/<сервіс>/`, далі `docker compose up -d`.
 
@@ -291,6 +320,7 @@ docker run --rm -v garageos-photos:/data:ro -v ~/:/backup alpine tar czf /backup
 
 | Дата | Що |
 |---|---|
+| 2026-12-24 | Сертифікат certbot для `garageos.duckdns.org`; сайт nginx `garageos` увімкнено (`sites-enabled`), `budcalc` не змінювався. Середовище GitHub `production` обмежено гілкою `main` |
 | 2026-12-24 | Накочено ідемпотентний SQL-скрипт (`dotnet ef migrations script --idempotent`) з 12 міграціями від імені `garageos` |
 | 2026-12-24 | Створено теки `/srv/garageos-api` і `/srv/garageos-bot`, власник `maksym` |
 | 2026-12-23 | Вхід за SSH-ключем з ПК власника, аліас `garage` |

@@ -1,0 +1,41 @@
+# Mirror of /etc/nginx/sites-available/garageos (enabled by a symlink in sites-enabled).
+# The host's nginx also serves budcalc; this file touches only garageos.duckdns.org.
+# Decision: docs/atlas/adr/0040-host-nginx-instead-of-caddy.md.
+#
+# The certificate is issued once with "certbot certonly --nginx -d garageos.duckdns.org"
+# BEFORE this file is enabled (nginx -t fails while the files below do not exist).
+# certbot's timer renews it and reloads nginx by itself.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name garageos.duckdns.org;
+
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name garageos.duckdns.org;
+
+    ssl_certificate     /etc/letsencrypt/live/garageos.duckdns.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/garageos.duckdns.org/privkey.pem;
+    include             /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
+
+    # Photos are up to 10 MB in the API (RequestSizeLimit); nginx's default is 1 MB,
+    # which would answer 413 before the API ever sees the upload. +1 MB for multipart.
+    client_max_body_size 11m;
+
+    location / {
+        # garageos-api publishes 8080 as 127.0.0.1:5101 (infra/server/garageos-api/compose.yml).
+        proxy_pass http://127.0.0.1:5101;
+
+        proxy_set_header Host              $host;
+        # The API takes the client IP from here (UseForwardedHeaders): the auth rate limit
+        # depends on it. $proxy_add_x_forwarded_for appends the real address last.
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

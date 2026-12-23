@@ -50,8 +50,9 @@ ADR фіксує **одне** рішення: контекст, вибір, ал
 | [0032](0032-new-order-puts-the-car-in-work.md) | Новий наряд сам ставить авто в `in_work` | Accepted |
 | [0033](0033-browser-demo-without-server.md) | Веб-демо працює без сервера: `EXPO_PUBLIC_DEMO` підміняє транспорт | Proposed |
 | [0034](0034-server-docker-layout.md) | Сервер: compose на сервіс, спільна мережа `shared`, опис у `infra/server/` | Accepted |
-| [0035](0035-api-on-the-server.md) | API на сервері: Caddy з HTTPS, образ файлом, окремий бот для розробки | Accepted, частково замінено [0036](0036-deploy-from-github-actions.md) |
+| [0035](0035-api-on-the-server.md) | API на сервері: Caddy з HTTPS, образ файлом, окремий бот для розробки | Accepted, частково замінено [0036](0036-deploy-from-github-actions.md), [0040](0040-host-nginx-instead-of-caddy.md) |
 | [0036](0036-deploy-from-github-actions.md) | Випуск API — кнопкою в GitHub Actions, секрети в GitHub | Accepted |
 | [0037](0037-bot-in-its-own-process.md) | Бот — окремий процес `GarageOS.BotHost`; API лише надсилає коди | Accepted |
 | [0038](0038-swagger-ui.md) | Swagger UI для API, на сервері — за прапорцем | Accepted |
 | [0039](0039-app-version.md) | Версія процесу в `appsettings.json`: `/app-version` в API, `/version` у бота | Accepted |
+| [0040](0040-host-nginx-instead-of-caddy.md) | HTTPS дає nginx, що вже стоїть на сервері, а не Caddy | Accepted |

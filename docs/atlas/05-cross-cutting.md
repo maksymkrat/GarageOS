@@ -239,7 +239,7 @@ class ApiError extends Error {
 | Часовий пояс процесу | пояс ПК | `TZ: Europe/Kyiv` у compose API й Postgres на сервері ([ADR-0035](adr/0035-api-on-the-server.md)) |
 | Версія процесу | `App:Version` в `appsettings.json` API і бота, окремо; `GET /app-version`, команда `/version` у бота ([ADR-0039](adr/0039-app-version.md)) | без змін; піднімається руками перед випуском |
 | Swagger UI | `/swagger` + `/openapi/v1.json`, у Development завжди | на сервері — `Swagger__Enabled: "true"` у compose API ([ADR-0038](adr/0038-swagger-ui.md)) |
-| IP клієнта за проксі | — | `UseForwardedHeaders`: `X-Forwarded-For` від Caddy, на ньому тримається ліміт `/auth/*` ([ADR-0035](adr/0035-api-on-the-server.md)) |
+| IP клієнта за проксі | — | `UseForwardedHeaders`: `X-Forwarded-For` від nginx сервера, на ньому тримається ліміт `/auth/*` ([ADR-0040](adr/0040-host-nginx-instead-of-caddy.md)) |
 | Секрети клієнта | немає й не передбачаються | — (`.gitignore` уже закриває `.env`, `appsettings.Local.json`) |
 
 Бракує будь-якого з трьох серверних секретів — застосунок падає на старті з
