@@ -101,7 +101,7 @@ export function getClientVehicles(): Promise<ClientVehicle[]> {
   workflow окремо від API ([ADR-0037](adr/0037-bot-in-its-own-process.md)).
 - Базова URL-адреса API береться з `EXPO_PUBLIC_API_URL`, а якщо її немає — з
   адреси Metro плюс порт `5101`. Тому телефон у тій самій Wi-Fi працює без
-  налаштування, а release-білд обов'язково отримує змінну
+  налаштування, а продова збірка бере змінну з `GarageOSMobile/.env.production`
   ([ADR-0008](adr/0008-mobile-http-transport.md)).
 - **фото** — тека `Storage:PhotosRoot` мусить бути змонтованим томом поза
   текою публікації; інакше знімки зникнуть із наступним деплоєм, а дамп

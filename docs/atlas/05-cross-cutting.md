@@ -229,7 +229,7 @@ class ApiError extends Error {
 
 | Що | Де зараз | Куди цільово |
 |----|----------|--------------|
-| Базова URL API | `EXPO_PUBLIC_API_URL`, інакше хост Metro + порт `5101` ([ADR-0008](adr/0008-mobile-http-transport.md)) | без змін; release-білд обов'язково отримує змінну |
+| Базова URL API | `EXPO_PUBLIC_API_URL`, інакше хост Metro + порт `5101` ([ADR-0008](adr/0008-mobile-http-transport.md)) | продова збірка — `GarageOSMobile/.env.production` |
 | Веб-демо без сервера | `EXPO_PUBLIC_DEMO=1`, ставить `npm run build:demo` ([ADR-0033](adr/0033-browser-demo-without-server.md)) | без змін |
 | Рівні логування сервера | `GarageOSWeb/GarageOS.Api/appsettings.json` | без змін |
 | Конфіг входу без секретів | `appsettings.json` — `Jwt:Issuer`, `Telegram:OwnerId`, `LoginCode:*` | без змін |

@@ -239,8 +239,9 @@ docker tag garageos-api:previous garageos-api:latest && cd /srv/garageos-api && 
 docker tag garageos-bot:previous garageos-bot:latest && cd /srv/garageos-bot && docker compose up -d
 ```
 
-**Мобільний застосунок** ходить на сервер, коли зібраний з
-`EXPO_PUBLIC_API_URL=https://garageos.duckdns.org`
+**Мобільний застосунок** у продовій збірці ходить на сервер: адреса
+`https://garageos.duckdns.org` задана в `GarageOSMobile/.env.production`, а
+`expo start` цей файл не читає й бере локальний API
 ([ADR-0008](adr/0008-mobile-http-transport.md)).
 
 ## HTTPS: nginx сервера

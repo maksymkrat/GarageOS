@@ -166,7 +166,8 @@ claim `sub`, тож той самий `GET /my-vehicles` із різними т�
 сервіс мовчить `403`.
 
 **Адреса сервера** не зашита: `EXPO_PUBLIC_API_URL`, якщо задана, інакше хост з
-адреси Metro (`Constants.expoConfig.hostUri`) + порт `5101`
+адреси Metro (`Constants.expoConfig.hostUri`) + порт `5101`. Продова збірка
+бере змінну з `GarageOSMobile/.env.production`, `expo start` її не бачить
 ([ADR-0008](atlas/adr/0008-mobile-http-transport.md)).
 
 **Веб-демо** (`npm run build:demo`) сервера не має: `src/demo/backend.ts`
