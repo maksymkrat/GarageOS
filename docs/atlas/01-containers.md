@@ -88,7 +88,8 @@ export function getClientVehicles(): Promise<ClientVehicle[]> {
 
 ## Межі розгортання
 
-- **mobile** — збірка Expo (EAS або локально), плюс web-таргет через
+- **mobile** — збірка Expo через EAS, профілі в `GarageOSMobile/eas.json`
+  ([ADR-0041](adr/0041-android-release.md)), плюс web-таргет через
   `react-native-web`.
 - **api** — контейнер Linux з `GarageOSWeb/GarageOS.Api/Dockerfile` (.NET 10).
   На сервері він стоїть за nginx сервера з HTTPS

@@ -18,7 +18,7 @@
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
 | Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 40 ADR | 5–36 кожен |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 41 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -57,7 +57,7 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
   GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок, Swagger)
   GarageOS.BotHost/      окремий процес бота: long polling, без HTTP
-docs/atlas/              атлас + 40 ADR
+docs/atlas/              атлас + 41 ADR
 infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
 .github/workflows/       deploy.yml — випуск API та/або бота кнопкою
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)

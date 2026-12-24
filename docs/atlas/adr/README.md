@@ -56,3 +56,4 @@ ADR фіксує **одне** рішення: контекст, вибір, ал
 | [0038](0038-swagger-ui.md) | Swagger UI для API, на сервері — за прапорцем | Accepted |
 | [0039](0039-app-version.md) | Версія процесу в `appsettings.json`: `/app-version` в API, `/version` у бота | Accepted |
 | [0040](0040-host-nginx-instead-of-caddy.md) | HTTPS дає nginx, що вже стоїть на сервері, а не Caddy | Accepted |
+| [0041](0041-android-release.md) | Android: назва «Max Garage», пакет `com.maxgarage.app`, збірка через EAS | Accepted |
