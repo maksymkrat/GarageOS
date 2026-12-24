@@ -10,7 +10,7 @@ interface BrandRowProps {
 export function BrandRow({ compact = false }: BrandRowProps) {
   return (
     <View style={styles.row}>
-      <LogoMark size={compact ? 40 : 56} onDark />
+      <LogoMark size={compact ? 40 : 56} />
       <View>
         <Text style={styles.name}>ГАРАЖ</Text>
         {!compact && <Text style={styles.tagline}>Авто · Сервіс</Text>}

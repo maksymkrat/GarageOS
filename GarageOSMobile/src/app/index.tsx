@@ -29,7 +29,7 @@ export default function HomeScreen() {
   return (
     <Screen style={styles.screen}>
       <View style={styles.brandRow}>
-        <LogoMark size={40} onDark />
+        <LogoMark size={40} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Вийти"
