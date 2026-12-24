@@ -3,7 +3,7 @@
 # Decisions: docs/atlas/adr/0036-deploy-from-github-actions.md, 0037-bot-in-its-own-process.md.
 # Server layout: docs/atlas/08-server.md.
 #
-# Secrets live in the "production" environment:
+# Secrets live in the "garageos" environment:
 #   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS  - how to reach the server
 #   DB_PASSWORD, JWT_KEY, TELEGRAM_BOT_TOKEN              - written into the services' .env files
 #
@@ -35,7 +35,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    environment: garageos
     timeout-minutes: 30
     env:
       SHIP_API: ${{ inputs.target != 'bot' }}

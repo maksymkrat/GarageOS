@@ -35,7 +35,7 @@
 | `GarageOS.BotHost` у `/srv/garageos-bot` | `TO-BE` |
 | Окремий бот для локальної розробки | `@krat1_bot`, у user secrets на ПК |
 | Міграції в серверній базі | накочено 12, до `20261028203217_DropReminders` |
-| Секрети в GitHub (середовище `production`) | внесено |
+| Секрети в GitHub (середовище `garageos`) | внесено |
 | Workflow `Deploy` на `main` | `TO-BE`: файл є на `development` |
 | Бекап за розкладом | `TO-BE` |
 
@@ -217,7 +217,7 @@ dotnet ef database update --project GarageOS.DAL --startup-project GarageOS.Api 
 `https://garageos.duckdns.org/app-version` для API, команда `/version` у чаті
 `@garage_0S_bot` для бота ([ADR-0039](adr/0039-app-version.md)).
 
-**Секрети** — Settings → Environments → `production`:
+**Секрети** — Settings → Environments → `garageos`:
 
 | Секрет | Що це |
 |---|---|
