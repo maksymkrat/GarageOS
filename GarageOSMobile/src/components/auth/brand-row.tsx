@@ -12,7 +12,7 @@ export function BrandRow({ compact = false }: BrandRowProps) {
     <View style={styles.row}>
       <LogoMark size={compact ? 40 : 56} />
       <View>
-        <Text style={styles.name}>ГАРАЖ</Text>
+        <Text style={styles.name}>MAX GARAGE</Text>
         {!compact && <Text style={styles.tagline}>Авто · Сервіс</Text>}
       </View>
     </View>
