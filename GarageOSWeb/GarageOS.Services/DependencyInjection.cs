@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IFinanceService, FinanceService>();
         services.AddScoped<IMyVehicleService, MyVehicleService>();
+        services.AddScoped<IAccountService, AccountService>();
 
         return services;
     }
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddTelegramSignIn(configuration);
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.Section));
+        services.Configure<ReviewLoginOptions>(configuration.GetSection(ReviewLoginOptions.Section));
 
         services.AddSingleton<IAccessTokenFactory, AccessTokenFactory>();
         services.AddScoped<IAuthService, AuthService>();

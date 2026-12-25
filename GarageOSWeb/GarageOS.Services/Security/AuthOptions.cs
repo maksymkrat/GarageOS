@@ -37,3 +37,21 @@ public sealed class LoginCodeOptions
 
     public TimeSpan ResendDelay { get; set; } = TimeSpan.FromSeconds(60);
 }
+
+/// <summary>
+/// Sign-in for Google Play's reviewer, who has no Telegram to receive a code (ADR-0043).
+/// An empty code, the default everywhere but the server, turns it off.
+/// </summary>
+public sealed class ReviewLoginOptions
+{
+    public const string Section = "ReviewLogin";
+
+    /// <summary>Telegram never issues a negative user id, so this cannot be a real person.</summary>
+    public const long TelegramId = -1;
+
+    public string Phone { get; set; } = string.Empty;
+
+    public string Code { get; set; } = string.Empty;
+
+    public bool Enabled => !string.IsNullOrWhiteSpace(Phone) && !string.IsNullOrWhiteSpace(Code);
+}

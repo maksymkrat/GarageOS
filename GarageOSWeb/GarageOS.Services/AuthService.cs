@@ -19,6 +19,7 @@ public class AuthService(
     IOptions<LoginCodeOptions> codeOptions,
     IOptions<JwtOptions> jwtOptions,
     IOptions<TelegramOptions> telegramOptions,
+    IOptions<ReviewLoginOptions> reviewOptions,
     TimeProvider time,
     ILogger<AuthService> log) : IAuthService
 {
@@ -34,8 +35,12 @@ public class AuthService(
         var phone = ContractFormat.Phone(request.Phone);
         var now = time.GetUtcNow().UtcDateTime;
 
+        await EnsureReviewerAsync(phone, ct);
+
         var user = await users.GetByPhoneAsync(phone, ct)
                    ?? throw new NotFoundException(NotActivated);
+
+        var isReviewer = reviewOptions.Value.Enabled && user.TelegramId == ReviewLoginOptions.TelegramId;
 
         var active = await codes.GetActiveByUserIdAsync(user.Id, ct);
 
@@ -52,7 +57,9 @@ public class AuthService(
             active.ConsumedAt = now;
         }
 
-        var code = Secrets.NewCode(codeOptions.Value.Digits);
+        var code = isReviewer
+            ? Secrets.Digits(reviewOptions.Value.Code)
+            : Secrets.NewCode(codeOptions.Value.Digits);
 
         codes.Add(new LoginCodeEntity
         {
@@ -62,6 +69,8 @@ public class AuthService(
         });
 
         await uow.SaveChangesAsync(ct);
+
+        if (isReviewer) return;
 
         try
         {
@@ -107,7 +116,7 @@ public class AuthService(
             user,
             now,
             endsAt: now + jwtOptions.Value.RefreshLifetime,
-            notify: true,
+            notify: user.TelegramId != ReviewLoginOptions.TelegramId,
             ct);
     }
 
@@ -135,6 +144,35 @@ public class AuthService(
 
         user.RefreshTokenHash = null;
         user.RefreshExpiresAt = null;
+
+        await uow.SaveChangesAsync(ct);
+    }
+
+    // The reviewer never talks to the bot, so nobody else would create the account,
+    // and it has to come back after the reviewer tries "delete account".
+    private async Task EnsureReviewerAsync(string phone, CancellationToken ct)
+    {
+        var review = reviewOptions.Value;
+
+        if (!review.Enabled || phone != ContractFormat.Phone(review.Phone)) return;
+
+        if (await users.GetByPhoneAsync(phone, ct) is not null) return;
+
+        var reviewer = await users.GetByTelegramIdAsync(ReviewLoginOptions.TelegramId, ct);
+
+        if (reviewer is not null)
+        {
+            reviewer.Phone = phone;
+        }
+        else
+        {
+            users.Add(new UserEntity
+            {
+                TelegramId = ReviewLoginOptions.TelegramId,
+                Phone = phone,
+                FirstName = "Google Play"
+            });
+        }
 
         await uow.SaveChangesAsync(ct);
     }

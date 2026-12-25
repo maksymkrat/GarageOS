@@ -18,7 +18,7 @@
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
 | Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 42 ADR | 5–36 кожен |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 43 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -55,9 +55,9 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.DAL/          Entities/ Configurations/ Context/ Repositories/ Migrations/
   GarageOS.Services/     сервіси, Dtos/ Mapping/ Photos/ Security/ Exceptions/
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
-  GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок, Swagger)
+  GarageOS.Api/          Controllers/ (6) Infrastructure/ (політики, обробники помилок, Swagger)
   GarageOS.BotHost/      окремий процес бота: long polling, без HTTP
-docs/atlas/              атлас + 42 ADR
+docs/atlas/              атлас + 43 ADR
 infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
 .github/workflows/       deploy.yml — випуск API та/або бота кнопкою
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)
@@ -136,7 +136,7 @@ Read-моделі, які сервер мусить склеювати сам: `
 
 ## API
 
-40 ендпойнтів: 35 контракту + 5 входу. Поза контрактом — службові `GET /app-version`
+41 ендпойнт: 35 контракту + 5 входу + `DELETE /account`. Поза контрактом — службові `GET /app-version`
 (версія з `App:Version`, [ADR-0039](atlas/adr/0039-app-version.md)),
 `GET /privacy` (політика конфіденційності, [ADR-0042](atlas/adr/0042-privacy-policy-page.md):
 нові дані про людину правлять і її) і `/swagger`. Конвенції:
@@ -155,7 +155,7 @@ Read-моделі, які сервер мусить склеювати сам: `
 - помилки — **текстом українською**, бо показуються користувачеві як є.
 
 Групи шляхів: `/client-vehicles*` (8), `/orders*` (14), `/finance`,
-`/my-vehicles*` (11), `/auth/*` (5). Повна таблиця з кодами — у
+`/my-vehicles*` (11), `/auth/*` (5), `/account` (1). Повна таблиця з кодами — у
 [04-api-surface.md](atlas/04-api-surface.md).
 
 **Доступ.** `[Authorize]` стоїть на всіх контролерах контракту. Три сервісні
@@ -199,6 +199,10 @@ claim `sub`, тож той самий `GET /my-vehicles` із різними т�
 код витрачається **одним** `UPDATE ... WHERE consumed_at IS NULL`; номер
 нормалізується однаково на обох шляхах (`ContractFormat.Phone`, 10 цифр).
 Введений номер — **ключ пошуку, не заява про особу**.
+
+`DELETE /account` видаляє акаунт з усім особистим; картка в майстерні лишається.
+Перевіряльник Google входить номером `ReviewLogin:Phone` зі сталим кодом, порожній
+код це вимикає ([ADR-0043](atlas/adr/0043-account-deletion-and-review-login.md)).
 
 ## Фото
 

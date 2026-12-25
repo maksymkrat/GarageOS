@@ -1,11 +1,16 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ExternalLink } from '@/components/external-link';
 import { ArrowUpRightIcon, ExitIcon } from '@/components/icons';
 import { LogoMark } from '@/components/logo-mark';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Screen } from '@/components/ui/screen';
 import { mockDueCount } from '@/lib/due-mock';
+import { PRIVACY_URL } from '@/lib/links';
 import { useSession } from '@/lib/session';
+import { useDeleteAccount } from '@/queries/use-auth';
 import { useClientVehicles } from '@/queries/use-client-vehicles';
 import { useMyVehicles } from '@/queries/use-vehicles';
 import { colors, radius, spacing } from '@/theme/tokens';
@@ -15,6 +20,8 @@ export default function HomeScreen() {
   const { signOut } = useSession();
   const clientVehicles = useClientVehicles();
   const vehicles = useMyVehicles();
+  const deleteAccount = useDeleteAccount();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const clientVehicleCount = clientVehicles.data?.length ?? 0;
   const inWorkCount =
@@ -87,7 +94,41 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      <Text style={styles.footer}>Більше розділів — незабаром</Text>
+      <View style={styles.footer}>
+        <Text style={styles.footerNote}>Більше розділів — незабаром</Text>
+
+        {deleteAccount.isError && (
+          <Text style={styles.footerError}>{deleteAccount.error.message}</Text>
+        )}
+
+        <View style={styles.footerLinks}>
+          <ExternalLink href={PRIVACY_URL} style={styles.footerLink}>
+            Політика конфіденційності
+          </ExternalLink>
+          <Pressable
+            accessibilityRole="button"
+            disabled={deleteAccount.isPending}
+            hitSlop={8}
+            onPress={() => setConfirmingDelete(true)}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Text style={[styles.footerLink, styles.footerDanger]}>
+              {deleteAccount.isPending ? 'Видаляємо…' : 'Видалити акаунт'}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <ConfirmDialog
+        visible={confirmingDelete}
+        title="Видалити акаунт?"
+        body="Ваша техніка, журнал обслуговування й фото зникнуть назавжди. Це не скасувати."
+        confirmLabel="Видалити"
+        onConfirm={() => {
+          setConfirmingDelete(false);
+          deleteAccount.mutate();
+        }}
+        onCancel={() => setConfirmingDelete(false)}
+      />
     </Screen>
   );
 }
@@ -239,8 +280,27 @@ const styles = StyleSheet.create({
   },
   footer: {
     marginTop: 'auto',
-    textAlign: 'center',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  footerNote: {
     fontSize: 11,
     color: colors.textFaint,
+  },
+  footerError: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: colors.dangerOnInk,
+  },
+  footerLinks: {
+    flexDirection: 'row',
+    gap: spacing.xl,
+  },
+  footerLink: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  footerDanger: {
+    color: colors.dangerOnInk,
   },
 });

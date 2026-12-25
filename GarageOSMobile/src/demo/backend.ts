@@ -281,6 +281,12 @@ const ROUTES: Record<string, Handler> = {
   'POST /auth/verify': (_, body: { phone: string }) => session(body.phone),
   'POST /auth/refresh': () => loadSession() ?? session(),
   'POST /auth/sign-out': () => undefined,
+  'DELETE /account': () => {
+    for (const path of Object.keys(state.photos)) {
+      if (path.startsWith('/my-vehicles/')) delete state.photos[path];
+    }
+    state.mine = [];
+  },
 
   'GET /client-vehicles': () => newestFirst(state.vehicles).map(toVehicle),
   'POST /client-vehicles': (_, body: CreateClientVehicleInput) => createVehicle(body),

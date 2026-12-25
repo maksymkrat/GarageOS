@@ -30,3 +30,8 @@ export function refreshSession(refreshToken: string): Promise<Session> {
 export function signOut(): Promise<void> {
   return request('POST /auth/sign-out');
 }
+
+// Not under /auth/: those paths skip the silent refresh, and this one needs it (ADR-0043).
+export function deleteAccount(): Promise<void> {
+  return request('DELETE /account');
+}

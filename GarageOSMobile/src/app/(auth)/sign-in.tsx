@@ -11,8 +11,10 @@ import {
   AuthTitle,
 } from '@/components/auth/auth-button';
 import { BrandRow } from '@/components/auth/brand-row';
+import { ExternalLink } from '@/components/external-link';
 import { ChatIcon, PhoneFrameIcon, ShieldCheckIcon, TelegramIcon } from '@/components/icons';
 import { Screen } from '@/components/ui/screen';
+import { PRIVACY_URL } from '@/lib/links';
 import { useBotInfo } from '@/queries/use-auth';
 import { colors, onInk, radius, spacing } from '@/theme/tokens';
 
@@ -81,6 +83,9 @@ export default function SignInScreen() {
 
       <View style={styles.footer}>
         <AuthHint center>Немає Telegram? Майстер веде вашу картку й без акаунта</AuthHint>
+        <ExternalLink href={PRIVACY_URL} style={styles.privacy}>
+          Політика конфіденційності
+        </ExternalLink>
       </View>
     </Screen>
   );
@@ -128,5 +133,11 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: 'auto',
     paddingTop: spacing.xl,
+    gap: spacing.md,
+  },
+  privacy: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: onInk.muted,
   },
 });

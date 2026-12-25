@@ -227,6 +227,7 @@ dotnet ef database update --project GarageOS.DAL --startup-project GarageOS.Api 
 | `DB_PASSWORD` | **лише пароль** ролі `garageos`; рядок підключення складає workflow |
 | `JWT_KEY` | ключ підпису access-JWT; зміна лише вимагає нових access-токенів, і клієнт отримує їх сам |
 | `TELEGRAM_BOT_TOKEN` | токен `@garage_0S_bot` |
+| `REVIEW_LOGIN_CODE` | шість цифр, з якими входить перевіряльник Google Play; немає секрету — немає такого входу ([ADR-0043](adr/0043-account-deletion-and-review-login.md)) |
 
 Змінити секрет означає змінити його в GitHub і запустити workflow. Відкликати
 доступ GitHub означає видалити рядок `github-actions-deploy` з

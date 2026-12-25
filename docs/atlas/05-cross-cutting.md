@@ -13,9 +13,9 @@ access-JWT і непрозорого refresh, таблиця `login_codes`. Рі
 ([ADR-0028](adr/0028-session-lasts-a-working-day.md)).
 
 **Авторизація діє на всьому контракті.** `[Authorize]` стоїть на кожному з
-п'яти контролерів: три сервісні — під політикою `Master` (claim
+шести контролерів, крім `AuthController`: три сервісні — під політикою `Master` (claim
 `master=true`, який дістається лише акаунту з `Telegram:OwnerId`), а
-`MyVehiclesController` — під звичайним `[Authorize]`, бо техніка там своя в
+`MyVehiclesController` і `AccountController` — під звичайним `[Authorize]`, бо техніка там своя в
 кожного ([ADR-0019](adr/0019-create-my-vehicle.md),
 [ADR-0022](adr/0022-order-crud-and-service-authorization.md)).
 
@@ -233,6 +233,7 @@ class ApiError extends Error {
 | Веб-демо без сервера | `EXPO_PUBLIC_DEMO=1`, ставить `npm run build:demo` ([ADR-0033](adr/0033-browser-demo-without-server.md)) | без змін |
 | Рівні логування сервера | `GarageOSWeb/GarageOS.Api/appsettings.json` | без змін |
 | Конфіг входу без секретів | `appsettings.json` — `Jwt:Issuer`, `Telegram:OwnerId`, `LoginCode:*` | без змін |
+| Вхід перевіряльника Google | `ReviewLogin:Phone` в `appsettings.json`; `ReviewLogin:Code` порожній = вимкнено | на сервері — `ReviewLogin__Code` із секрету GitHub `REVIEW_LOGIN_CODE` ([ADR-0043](adr/0043-account-deletion-and-review-login.md)) |
 | Строки сесії | `Jwt:AccessLifetime` 15 хв, `Jwt:RefreshLifetime` 14 год ([ADR-0028](adr/0028-session-lasts-a-working-day.md)) | без змін |
 | Секрети сервера | user secrets — рядок підключення, `Jwt:Key`, `Telegram:BotToken`; локально — **окремий бот**, його `Telegram:BotUsername` теж у user secrets | на сервері — `/srv/garageos-api/.env`, який пише workflow випуску із секретів GitHub (`DB_PASSWORD`, `JWT_KEY`, `TELEGRAM_BOT_TOKEN`) ([ADR-0036](adr/0036-deploy-from-github-actions.md), `TO-BE`) |
 | Корінь сховища фото | `Storage:PhotosRoot`; порожньо = `GarageOSWeb/_data/photos` у Development | на сервері — `Storage__PhotosRoot=/data/photos`, том `garageos-photos` ([ADR-0026](adr/0026-vehicle-photo-storage.md), `TO-BE`) |

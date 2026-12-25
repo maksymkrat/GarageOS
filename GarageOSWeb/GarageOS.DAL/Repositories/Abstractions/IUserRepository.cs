@@ -13,4 +13,6 @@ public interface IUserRepository
     Task<UserEntity?> GetByRefreshTokenHashAsync(string refreshTokenHash, CancellationToken ct = default);
 
     void Add(UserEntity user);
+
+    void Remove(UserEntity user);
 }

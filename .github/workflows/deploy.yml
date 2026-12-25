@@ -6,6 +6,7 @@
 # Secrets live in the "garageos" environment:
 #   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS  - how to reach the server
 #   DB_PASSWORD, JWT_KEY, TELEGRAM_BOT_TOKEN              - written into the services' .env files
+#   REVIEW_LOGIN_CODE                                     - Google Play reviewer's code; unset = no such sign-in (ADR-0043)
 #
 # Migrations are NOT applied here: the owner applies them by hand through the SSH tunnel,
 # before shipping a release that needs them (docs/atlas/08-server.md).
@@ -74,6 +75,7 @@ jobs:
         env:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           JWT_KEY: ${{ secrets.JWT_KEY }}
+          REVIEW_LOGIN_CODE: ${{ secrets.REVIEW_LOGIN_CODE }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           ssh garage 'mkdir -p /srv/garageos-api'
@@ -82,6 +84,7 @@ jobs:
             printf 'ConnectionStrings__Garage=Host=postgres;Port=5432;Database=garageos;Username=garageos;Password=%s\n' "$DB_PASSWORD"
             printf 'Jwt__Key=%s\n' "$JWT_KEY"
             printf 'Telegram__BotToken=%s\n' "$TELEGRAM_BOT_TOKEN"
+            printf 'ReviewLogin__Code=%s\n' "$REVIEW_LOGIN_CODE"
           } | ssh garage 'umask 077 && cat > /srv/garageos-api/.env'
 
       - name: Upload bot files

@@ -58,3 +58,4 @@ ADR фіксує **одне** рішення: контекст, вибір, ал
 | [0040](0040-host-nginx-instead-of-caddy.md) | HTTPS дає nginx, що вже стоїть на сервері, а не Caddy | Accepted |
 | [0041](0041-android-release.md) | Android: назва «Max Garage», пакет `com.maxgarage.app`, збірка через EAS | Accepted |
 | [0042](0042-privacy-policy-page.md) | Політику конфіденційності віддає API: `/privacy` | Accepted |
+| [0043](0043-account-deletion-and-review-login.md) | Видалення акаунта з застосунку; вхід перевіряльника Google зі сталим кодом | Accepted |

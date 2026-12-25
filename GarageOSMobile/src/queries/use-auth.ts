@@ -1,6 +1,7 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { getBotInfo, requestCode, verifyCode } from '@/api/auth';
+import { deleteAccount, getBotInfo, requestCode, verifyCode } from '@/api/auth';
+import { useSession } from '@/lib/session';
 import { queryKeys } from '@/queries/keys';
 
 export function useRequestCode() {
@@ -9,6 +10,19 @@ export function useRequestCode() {
 
 export function useVerifyCode() {
   return useMutation({ mutationFn: verifyCode });
+}
+
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  const { signOut } = useSession();
+
+  return useMutation({
+    mutationFn: deleteAccount,
+    onSuccess: () => {
+      signOut();
+      queryClient.clear();
+    },
+  });
 }
 
 export function useBotInfo() {

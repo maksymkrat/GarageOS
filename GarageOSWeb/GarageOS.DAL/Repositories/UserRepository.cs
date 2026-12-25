@@ -20,4 +20,6 @@ public class UserRepository(GarageDbContext db) : IUserRepository
         db.Users.FirstOrDefaultAsync(x => x.RefreshTokenHash == refreshTokenHash, ct);
 
     public void Add(UserEntity user) => db.Users.Add(user);
+
+    public void Remove(UserEntity user) => db.Users.Remove(user);
 }

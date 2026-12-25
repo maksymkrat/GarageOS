@@ -15,6 +15,11 @@ public interface IAuthService
     BotInfoDto GetBotInfo();
 }
 
+public interface IAccountService
+{
+    Task DeleteAsync(int userId, CancellationToken ct = default);
+}
+
 public enum StartOutcome
 {
     NeedsPhone,
