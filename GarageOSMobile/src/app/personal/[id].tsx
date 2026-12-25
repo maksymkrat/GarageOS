@@ -11,7 +11,6 @@ import { QueryState } from '@/components/ui/query-state';
 import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
 import { usePhotoActions, type PhotoAction } from '@/hooks/use-photo-actions';
-import { mockDue } from '@/lib/due-mock';
 import { formatMileage, formatMoney, formatNumber, mileageUnitLabel } from '@/lib/format';
 import {
   useDeleteMyVehiclePhoto,
@@ -32,7 +31,6 @@ export default function MyVehicleScreen() {
       <QueryState query={vehicle}>
         {(item) => {
           const spent = item.log.reduce((sum, entry) => sum + entry.cost, 0);
-          const due = mockDue(item);
 
           return (
             <ScrollView contentContainerStyle={styles.body}>
@@ -56,12 +54,6 @@ export default function MyVehicleScreen() {
                     {formatNumber(item.mileage)}
                     <Text style={styles.heroUnit}> {mileageUnitLabel(item.mileageUnit)}</Text>
                   </Text>
-
-                  {!!due && (
-                    <View style={styles.dueChip}>
-                      <Text style={styles.dueLabel}>⚠ {due}</Text>
-                    </View>
-                  )}
                 </View>
 
                 <MyVehiclePhoto vehicle={item} />
@@ -263,18 +255,6 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     color: colors.textMuted,
     fontFamily: fontFamily.sans,
-  },
-  dueChip: {
-    marginTop: spacing.md,
-    alignSelf: 'flex-start',
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: 'rgba(201, 123, 34, 0.15)',
-  },
-  dueLabel: {
-    fontSize: 12,
-    color: colors.warningOnInk,
   },
   logHead: {
     flexDirection: 'row',

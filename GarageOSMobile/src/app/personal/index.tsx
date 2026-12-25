@@ -6,7 +6,6 @@ import { HomeButton } from '@/components/ui/nav-button';
 import { PressableCard } from '@/components/ui/card';
 import { EmptyState, QueryState } from '@/components/ui/query-state';
 import { Screen } from '@/components/ui/screen';
-import { mockDue } from '@/lib/due-mock';
 import { formatMileage } from '@/lib/format';
 import { useMyVehicles } from '@/queries/use-vehicles';
 import { colors, fontFamily, radius, spacing } from '@/theme/tokens';
@@ -43,7 +42,6 @@ export default function PersonalGarageScreen() {
               contentContainerStyle={styles.list}
               renderItem={({ item }) => {
                 const last = item.log[0];
-                const due = mockDue(item);
 
                 return (
                   <PressableCard
@@ -70,8 +68,6 @@ export default function PersonalGarageScreen() {
                         <Text style={styles.lastDate}>{last.date}</Text>
                       </View>
                     )}
-
-                    {!!due && <Text style={styles.due}>● {due}</Text>}
                   </PressableCard>
                 );
               }}
@@ -159,11 +155,5 @@ const styles = StyleSheet.create({
   lastDate: {
     fontSize: 12,
     color: colors.textFaint,
-  },
-  due: {
-    marginTop: spacing.sm,
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.warningOnInk,
   },
 });

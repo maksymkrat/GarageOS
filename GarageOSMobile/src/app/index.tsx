@@ -7,7 +7,6 @@ import { ArrowUpRightIcon, ExitIcon } from '@/components/icons';
 import { LogoMark } from '@/components/logo-mark';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Screen } from '@/components/ui/screen';
-import { mockDueCount } from '@/lib/due-mock';
 import { PRIVACY_URL } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { useDeleteAccount } from '@/queries/use-auth';
@@ -31,7 +30,6 @@ export default function HomeScreen() {
   const readyCount =
     clientVehicles.data?.filter((vehicle) => vehicle.status === 'ready').length ?? 0;
   const vehicleCount = vehicles.data?.length ?? 0;
-  const dueCount = mockDueCount(vehicles.data);
 
   return (
     <Screen style={styles.screen}>
@@ -89,7 +87,6 @@ export default function HomeScreen() {
 
           <View style={[styles.stats, styles.personalStats]}>
             <Stat value={vehicleCount} label="одиниці" />
-            <Stat value={dueCount} label="потребує уваги" accent />
           </View>
         </Pressable>
       </View>
