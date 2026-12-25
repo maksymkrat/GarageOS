@@ -21,6 +21,6 @@ public class ClientVehicleConfiguration : IEntityTypeConfiguration<ClientVehicle
         builder.HasOne(x => x.Client)
             .WithMany(x => x.Vehicles)
             .HasForeignKey(x => x.ClientId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

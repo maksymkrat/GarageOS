@@ -8,29 +8,30 @@ namespace GarageOS.DAL.Repositories;
 
 public class ClientVehicleRepository(GarageDbContext db) : IClientVehicleRepository
 {
-    public async Task<IReadOnlyList<ClientVehicleEntity>> GetAllAsync(CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<ClientVehicleEntity>> GetAllAsync(int userId, CancellationToken ct = default) =>
         await db.ClientVehicles
             .AsNoTracking()
             .Include(x => x.Client)
+            .Where(x => x.Client.UserId == userId)
             .OrderByDescending(x => x.Id)
             .ToListAsync(ct);
 
-    public Task<ClientVehicleEntity?> GetByIdAsync(int id, CancellationToken ct = default) =>
+    public Task<ClientVehicleEntity?> GetByIdAsync(int userId, int id, CancellationToken ct = default) =>
         db.ClientVehicles
             .AsNoTracking()
             .Include(x => x.Client)
-            .FirstOrDefaultAsync(x => x.Id == id, ct);
+            .FirstOrDefaultAsync(x => x.Id == id && x.Client.UserId == userId, ct);
 
-    public async Task<IReadOnlyDictionary<int, decimal>> GetDebtsAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyDictionary<int, decimal>> GetDebtsAsync(int userId, CancellationToken ct = default)
     {
         var works = await db.OrderWorks
-            .Where(x => x.PaymentStatus == PaymentStatus.Unpaid)
+            .Where(x => x.Order.ClientVehicle.Client.UserId == userId && x.PaymentStatus == PaymentStatus.Unpaid)
             .GroupBy(x => x.Order.ClientVehicleId)
             .Select(g => new { VehicleId = g.Key, Amount = g.Sum(x => x.Price) })
             .ToListAsync(ct);
 
         var parts = await db.OrderParts
-            .Where(x => x.PaymentStatus == PaymentStatus.Unpaid)
+            .Where(x => x.Order.ClientVehicle.Client.UserId == userId && x.PaymentStatus == PaymentStatus.Unpaid)
             .GroupBy(x => x.Order.ClientVehicleId)
             .Select(g => new { VehicleId = g.Key, Amount = g.Sum(x => x.Sell) })
             .ToListAsync(ct);
@@ -58,9 +59,9 @@ public class ClientVehicleRepository(GarageDbContext db) : IClientVehicleReposit
         return works + parts;
     }
 
-    public async Task<IReadOnlyList<ClientVehicleDebt>> GetDebtorsAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ClientVehicleDebt>> GetDebtorsAsync(int userId, CancellationToken ct = default)
     {
-        var debts = await GetDebtsAsync(ct);
+        var debts = await GetDebtsAsync(userId, ct);
 
         var owing = debts.Where(x => x.Value > 0)
             .OrderByDescending(x => x.Value)
@@ -83,8 +84,10 @@ public class ClientVehicleRepository(GarageDbContext db) : IClientVehicleReposit
     public Task<int> CountSiblingsAsync(int clientId, int exceptVehicleId, CancellationToken ct = default) =>
         db.ClientVehicles.CountAsync(x => x.ClientId == clientId && x.Id != exceptVehicleId, ct);
 
-    public Task<ClientVehicleEntity?> GetForUpdateAsync(int id, CancellationToken ct = default) =>
-        db.ClientVehicles.Include(x => x.Client).FirstOrDefaultAsync(x => x.Id == id, ct);
+    public Task<ClientVehicleEntity?> GetForUpdateAsync(int userId, int id, CancellationToken ct = default) =>
+        db.ClientVehicles
+            .Include(x => x.Client)
+            .FirstOrDefaultAsync(x => x.Id == id && x.Client.UserId == userId, ct);
 
     public void Add(ClientVehicleEntity vehicle) => db.ClientVehicles.Add(vehicle);
 }

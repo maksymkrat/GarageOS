@@ -18,7 +18,7 @@
 зареєстроване в DuckDNS окремо від інших проєктів на сервері; переїзд сервера —
 це зміна IP у DuckDNS, а не нова збірка застосунку.
 
-## Стан (2026-12-23)
+## Стан (2026-12-25)
 
 | Що | Стан |
 |---|---|
@@ -30,13 +30,13 @@
 | `TZ: Europe/Kyiv` у Postgres | `TO-BE`: файл у репозиторії оновлено, на сервер ще не скопійовано |
 | nginx (у Ubuntu, не в Docker) | працює, тримає 80/443; сайт `budcalc` — інший проєкт, не чіпати |
 | Сертифікат certbot для `garageos.duckdns.org` | видано |
-| Сайт nginx `garageos` | увімкнено; до запуску API відповідає `502` |
-| `GarageOS.Api` у `/srv/garageos-api` | `TO-BE`. Поки API працює лише локально |
-| `GarageOS.BotHost` у `/srv/garageos-bot` | `TO-BE` |
+| Сайт nginx `garageos` | увімкнено |
+| `GarageOS.Api` у `/srv/garageos-api` | працює |
+| `GarageOS.BotHost` у `/srv/garageos-bot` | працює |
 | Окремий бот для локальної розробки | `@krat1_bot`, у user secrets на ПК |
-| Міграції в серверній базі | накочено 12, до `20261028203217_DropReminders` |
+| Міграції в серверній базі | накочено 13, до `20261225174316_ClientsBelongToMaster` |
 | Секрети в GitHub (середовище `garageos`) | внесено |
-| Workflow `Deploy` на `main` | `TO-BE`: файл є на `development` |
+| Workflow `Deploy` на `main` | працює, запускається вручну |
 | Бекап за розкладом | `TO-BE` |
 
 ## Розкладка
@@ -322,6 +322,7 @@ docker run --rm -v garageos-photos:/data:ro -v ~/:/backup alpine tar czf /backup
 
 | Дата | Що |
 |---|---|
+| 2026-12-25 | Накочено міграцію `20261225174316_ClientsBelongToMaster` ідемпотентним SQL-скриптом від імені `garageos`; перед нею зроблено `pg_dump` у домашню теку |
 | 2026-12-24 | Сертифікат certbot для `garageos.duckdns.org`; сайт nginx `garageos` увімкнено (`sites-enabled`), `budcalc` не змінювався. Середовище GitHub `production` обмежено гілкою `main` |
 | 2026-12-24 | Накочено ідемпотентний SQL-скрипт (`dotnet ef migrations script --idempotent`) з 12 міграціями від імені `garageos` |
 | 2026-12-24 | Створено теки `/srv/garageos-api` і `/srv/garageos-bot`, власник `maksym` |

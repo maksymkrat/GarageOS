@@ -21,20 +21,20 @@ public class ClientVehicleService(
     private const string VehicleNotFound = "Авто не знайдено";
     private const string PhotoNotFound = "Фото не знайдено";
 
-    public async Task<IReadOnlyList<ClientVehicleDto>> GetVehiclesAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ClientVehicleDto>> GetVehiclesAsync(int userId, CancellationToken ct = default)
     {
-        var rows = await vehicles.GetAllAsync(ct);
+        var rows = await vehicles.GetAllAsync(userId, ct);
 
-        var debts = await vehicles.GetDebtsAsync(ct);
+        var debts = await vehicles.GetDebtsAsync(userId, ct);
 
         return [.. rows.Select(x => x.ToModel().ToDto(debts.GetValueOrDefault(x.Id)))];
     }
 
-    public async Task<ClientVehicleDetailDto> GetVehicleDetailAsync(int id, CancellationToken ct = default)
+    public async Task<ClientVehicleDetailDto> GetVehicleDetailAsync(int userId, int id, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 
-        var vehicle = await vehicles.GetByIdAsync(id, ct)
+        var vehicle = await vehicles.GetByIdAsync(userId, id, ct)
                       ?? throw new NotFoundException(VehicleNotFound);
 
         var vehicleOrders = await orders.GetByClientVehicleIdAsync(id, ct);
@@ -47,11 +47,11 @@ public class ClientVehicleService(
             siblings);
     }
 
-    public async Task<ClientVehicleDetailDto> PayVehicleAsync(int id, CancellationToken ct = default)
+    public async Task<ClientVehicleDetailDto> PayVehicleAsync(int userId, int id, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 
-        var vehicle = await vehicles.GetForUpdateAsync(id, ct)
+        var vehicle = await vehicles.GetForUpdateAsync(userId, id, ct)
                       ?? throw new NotFoundException(VehicleNotFound);
 
         var vehicleOrders = await orders.GetByClientVehicleIdForUpdateAsync(id, ct);
@@ -70,11 +70,12 @@ public class ClientVehicleService(
     }
 
     public async Task<ClientVehicleDto> SetPhotoAsync(
+        int userId,
         int id,
         Stream upload,
         CancellationToken ct = default)
     {
-        var vehicle = await vehicles.GetForUpdateAsync(id, ct)
+        var vehicle = await vehicles.GetForUpdateAsync(userId, id, ct)
                       ?? throw new NotFoundException(VehicleNotFound);
 
         var previous = vehicle.PhotoId;
@@ -103,9 +104,9 @@ public class ClientVehicleService(
         return vehicle.ToModel().ToDto(await vehicles.GetDebtAsync(id, ct));
     }
 
-    public async Task<ClientVehicleDto> DeletePhotoAsync(int id, CancellationToken ct = default)
+    public async Task<ClientVehicleDto> DeletePhotoAsync(int userId, int id, CancellationToken ct = default)
     {
-        var vehicle = await vehicles.GetForUpdateAsync(id, ct)
+        var vehicle = await vehicles.GetForUpdateAsync(userId, id, ct)
                       ?? throw new NotFoundException(VehicleNotFound);
 
         var photoId = vehicle.PhotoId;
@@ -123,12 +124,13 @@ public class ClientVehicleService(
     }
 
     public async Task<StoredPhoto> GetPhotoAsync(
+        int userId,
         int id,
         Guid photoId,
         PhotoSize size,
         CancellationToken ct = default)
     {
-        var vehicle = await vehicles.GetByIdAsync(id, ct)
+        var vehicle = await vehicles.GetByIdAsync(userId, id, ct)
                       ?? throw new NotFoundException(VehicleNotFound);
 
         if (vehicle.PhotoId != photoId) throw new NotFoundException(PhotoNotFound);
@@ -138,11 +140,12 @@ public class ClientVehicleService(
     }
 
     public async Task<ClientVehicleDto> UpdateStatusAsync(
+        int userId,
         int id,
         UpdateClientVehicleStatusRequest request,
         CancellationToken ct = default)
     {
-        var vehicle = await vehicles.GetForUpdateAsync(id, ct)
+        var vehicle = await vehicles.GetForUpdateAsync(userId, id, ct)
                       ?? throw new NotFoundException(VehicleNotFound);
 
         vehicle.Status = ContractFormat.ParseStatus(request.Status);
@@ -155,16 +158,17 @@ public class ClientVehicleService(
     }
 
     public async Task<ClientVehicleDto> CreateVehicleAsync(
+        int userId,
         CreateClientVehicleRequest request,
         CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         var phone = ContractFormat.Phone(request.Phone);
 
-        var client = await clients.GetByPhoneAsync(phone, ct);
+        var client = await clients.GetByPhoneAsync(userId, phone, ct);
         if (client is null)
         {
-            client = new ClientEntity { Name = request.Owner.Trim(), Phone = phone };
+            client = new ClientEntity { UserId = userId, Name = request.Owner.Trim(), Phone = phone };
             clients.Add(client);
         }
 

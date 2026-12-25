@@ -11,17 +11,18 @@ public class FinanceService(
     IClientVehicleRepository vehicles,
     TimeProvider time) : IFinanceService
 {
-    public async Task<FinanceOverviewDto> GetOverviewAsync(string period, CancellationToken ct = default)
+    public async Task<FinanceOverviewDto> GetOverviewAsync(int userId, string period, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         var from = StartOf(ContractFormat.ParsePeriod(period), today);
 
         var totals = await finance.GetTotalsAsync(
+            userId,
             ContractFormat.StartOfDayUtc(from),
             ContractFormat.StartOfDayUtc(today.AddDays(1)),
             ct);
 
-        var debtors = await vehicles.GetDebtorsAsync(ct);
+        var debtors = await vehicles.GetDebtorsAsync(userId, ct);
 
         var stats = new FinanceStatsDto(
             Earned: totals.Works + totals.PartsMargin,

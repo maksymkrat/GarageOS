@@ -8,11 +8,13 @@ namespace GarageOS.DAL.Repositories;
 public class FinanceRepository(GarageDbContext db) : IFinanceRepository
 {
     public async Task<FinanceTotals> GetTotalsAsync(
+        int userId,
         DateTime fromUtc,
         DateTime toUtc,
         CancellationToken ct = default)
     {
-        var orders = db.Orders.Where(x => x.CreatedAt >= fromUtc && x.CreatedAt < toUtc);
+        var orders = db.Orders.Where(x =>
+            x.ClientVehicle.Client.UserId == userId && x.CreatedAt >= fromUtc && x.CreatedAt < toUtc);
 
         var works = await orders
             .SelectMany(x => x.Works)

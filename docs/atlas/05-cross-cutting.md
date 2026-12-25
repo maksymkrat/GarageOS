@@ -13,16 +13,16 @@ access-JWT і непрозорого refresh, таблиця `login_codes`. Рі
 ([ADR-0028](adr/0028-session-lasts-a-working-day.md)).
 
 **Авторизація діє на всьому контракті.** `[Authorize]` стоїть на кожному з
-шести контролерів, крім `AuthController`: три сервісні — під політикою `Master` (claim
-`master=true`, який дістається лише акаунту з `Telegram:OwnerId`), а
-`MyVehiclesController` і `AccountController` — під звичайним `[Authorize]`, бо техніка там своя в
-кожного ([ADR-0019](adr/0019-create-my-vehicle.md),
-[ADR-0022](adr/0022-order-crud-and-service-authorization.md)).
+шести контролерів, крім `AuthController`. Ролей немає: і техніка, і клієнти
+сервісу свої в кожного, а власник береться з claim `sub`
+([ADR-0019](adr/0019-create-my-vehicle.md), [ADR-0044](adr/0044-every-user-has-own-workshop.md)).
+Умова власника стоїть у запиті репозиторію, а не перевіркою після читання.
 
 Два різні «ні» на цій межі: **`401`** — токена немає або він протермінований;
-**`403`** — токен дійсний, але акаунт не майстер. Друге трапляється й тоді,
-коли `Telegram:OwnerId` залишили нулем: майстром не стає ніхто, і весь сервіс
-мовчить.
+**`404`** — запису немає або він чужий, і відповідь не каже, що саме.
+
+**Вихід чистить кеш запитів** (`src/lib/session.tsx`), щоб наступний акаунт на
+тому ж телефоні не побачив чужих даних.
 
 **Сесія живе 14 годин від входу й не продовжується**
 ([ADR-0028](adr/0028-session-lasts-a-working-day.md)). `RefreshAsync` ротує
@@ -81,7 +81,7 @@ sequenceDiagram
         User->>TG: тисне «Поділитися номером»
         TG->>API: Contact {phone_number, user_id}
         Note over API: contact.user_id == message.from.id<br>інакше — відмова
-        API->>DB: User {telegramId, phone}, Client за phone
+        API->>DB: User {telegramId, phone}
         API->>TG: «Готово. Введіть номер у застосунку»
     end
 
@@ -110,10 +110,9 @@ sequenceDiagram
 П'ять властивостей, які треба тримати в голові:
 
 - **Telegram обов'язковий.** Другого шляху входу немає за задумом. Людина без
-  Telegram не лишається поза системою: `Client` існує й без акаунта, картку
-  веде механік — обмежується доступ до особистого гаража, а не участь у роботі
-  сервісу. Майстер, що втратив Telegram, перепризначається через
-  `Telegram:OwnerId` у конфігу сервера.
+  Telegram може бути клієнтом сервісу: картку веде майстер, і акаунт для неї не
+  потрібен. Майстер, що втратив Telegram, втрачає вхід: `telegram_id` його
+  акаунта змінюється лише руками в базі.
 - **Номер обов'язковий і унікальний.** `request_contact` — умова активації, а
   унікальність — умова входу: на один номер мусить знаходитися один акаунт,
   інакше невідомо, кому слати код. Стану «акаунт без номера» не існує.
@@ -186,7 +185,7 @@ class ApiError extends Error {
 мусить нести **текст для користувача**, бо саме він з'явиться на екрані.
 
 Статуси, що вже використовуються: `404` (не знайдено — і «бот не активований»
-теж), `403` (увійшов не той), `401` (код або сесія не підійшли), `429` (занадто
+теж), `401` (код або сесія не підійшли), `429` (занадто
 часто), `400` (нечитне зображення або невідомий `size`), `500` (дефолт). Без
 тіла відповідають `202` (код пішов у чат) і `204` (вихід, видалення).
 
@@ -232,7 +231,7 @@ class ApiError extends Error {
 | Базова URL API | `EXPO_PUBLIC_API_URL`, інакше хост Metro + порт `5101` ([ADR-0008](adr/0008-mobile-http-transport.md)) | продова збірка — `GarageOSMobile/.env.production` |
 | Веб-демо без сервера | `EXPO_PUBLIC_DEMO=1`, ставить `npm run build:demo` ([ADR-0033](adr/0033-browser-demo-without-server.md)) | без змін |
 | Рівні логування сервера | `GarageOSWeb/GarageOS.Api/appsettings.json` | без змін |
-| Конфіг входу без секретів | `appsettings.json` — `Jwt:Issuer`, `Telegram:OwnerId`, `LoginCode:*` | без змін |
+| Конфіг входу без секретів | `appsettings.json` — `Jwt:Issuer`, `LoginCode:*` | без змін |
 | Вхід перевіряльника Google | `ReviewLogin:Phone` в `appsettings.json`; `ReviewLogin:Code` порожній = вимкнено | на сервері — `ReviewLogin__Code` із секрету GitHub `REVIEW_LOGIN_CODE` ([ADR-0043](adr/0043-account-deletion-and-review-login.md)) |
 | Строки сесії | `Jwt:AccessLifetime` 15 хв, `Jwt:RefreshLifetime` 14 год ([ADR-0028](adr/0028-session-lasts-a-working-day.md)) | без змін |
 | Секрети сервера | user secrets — рядок підключення, `Jwt:Key`, `Telegram:BotToken`; локально — **окремий бот**, його `Telegram:BotUsername` теж у user secrets | на сервері — `/srv/garageos-api/.env`, який пише workflow випуску із секретів GitHub (`DB_PASSWORD`, `JWT_KEY`, `TELEGRAM_BOT_TOKEN`) ([ADR-0036](adr/0036-deploy-from-github-actions.md), `TO-BE`) |

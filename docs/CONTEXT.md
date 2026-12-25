@@ -18,7 +18,7 @@
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
 | Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 43 ADR | 5–36 кожен |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 44 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -34,8 +34,8 @@
 - **особистий** (`src/app/personal/`) — свій гараж: власна техніка з журналом
   обслуговування.
 
-Один привілейований акаунт — майстер, за `Telegram:OwnerId` у конфігу, а не
-колонкою в таблиці. Ролей немає. Поза межами свідомо: бухгалтерія, зарплати,
+Обидва режими свої в кожного акаунта: майстер бачить лише клієнтів, яких завів
+сам ([ADR-0044](atlas/adr/0044-every-user-has-own-workshop.md)). Ролей немає. Поза межами свідомо: бухгалтерія, зарплати,
 склад запчастин, телематика, запис на час.
 
 ## Карта репозиторію
@@ -57,7 +57,7 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
   GarageOS.Api/          Controllers/ (6) Infrastructure/ (політики, обробники помилок, Swagger)
   GarageOS.BotHost/      окремий процес бота: long polling, без HTTP
-docs/atlas/              атлас + 43 ADR
+docs/atlas/              атлас + 44 ADR
 infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
 .github/workflows/       deploy.yml — випуск API та/або бота кнопкою
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)
@@ -103,7 +103,7 @@ garage-login-flow.drawio докладна схема входу (дублює Me
 
 Сутності: `ClientVehicle`, `Order`, `OrderWork`, `OrderPart`, `OrderPhoto`,
 `MyVehicle`, `LogEntry`, `Client`, `User`, `Subscription`, `LoginCode` —
-11 таблиць, 12 міграцій. `id` — ціле число, не GUID.
+11 таблиць, 13 міграцій. `id` — ціле число, не GUID.
 
 Перелічення: `ClientVehicleStatus` (`in_work` / `waiting_part` / `ready` /
 `has_debt`), `MileageUnit` (`km` / `hours`), `PaymentStatus` (`unpaid` / `paid`),
@@ -158,14 +158,12 @@ Read-моделі, які сервер мусить склеювати сам: `
 `/my-vehicles*` (11), `/auth/*` (5), `/account` (1). Повна таблиця з кодами — у
 [04-api-surface.md](atlas/04-api-surface.md).
 
-**Доступ.** `[Authorize]` стоїть на всіх контролерах контракту. Три сервісні
-(`ClientVehicles`, `Orders`, `Finance`) — під
-`[Authorize(AuthPolicies.Master)]`: claim `master=true` дістається лише акаунту
-з `Telegram:OwnerId`. `MyVehicles` — під звичайним `[Authorize]`, власник із
-claim `sub`, тож той самий `GET /my-vehicles` із різними токенами віддає різні
-списки. `401` — токена немає або протермінований; `403` — токен дійсний, але
-акаунт не майстер. `Telegram:OwnerId = 0` означає, що майстром не стає ніхто й
-сервіс мовчить `403`.
+**Доступ.** `[Authorize]` стоїть на всіх контролерах контракту. Ролей немає:
+власник береться з claim `sub`, і той самий запит із різними токенами віддає
+різні дані. Сервісні дані належать майстрові через `clients.user_id`
+([ADR-0044](atlas/adr/0044-every-user-has-own-workshop.md)). **Кожен запит
+репозиторію приймає `userId`** — забута умова покаже чужих клієнтів. `401` —
+токена немає або протермінований; чужий запис — `404`.
 
 **Адреса сервера** не зашита: `EXPO_PUBLIC_API_URL`, якщо задана, інакше хост з
 адреси Metro (`Constants.expoConfig.hostUri`) + порт `5101`. Продова збірка
@@ -200,7 +198,8 @@ claim `sub`, тож той самий `GET /my-vehicles` із різними т�
 нормалізується однаково на обох шляхах (`ContractFormat.Phone`, 10 цифр).
 Введений номер — **ключ пошуку, не заява про особу**.
 
-`DELETE /account` видаляє акаунт з усім особистим; картка в майстерні лишається.
+`DELETE /account` видаляє акаунт з усім, що йому належить: технікою, журналом,
+клієнтами сервісу, нарядами й фото.
 Перевіряльник Google входить номером `ReviewLogin:Phone` зі сталим кодом, порожній
 код це вимикає ([ADR-0043](atlas/adr/0043-account-deletion-and-review-login.md)).
 

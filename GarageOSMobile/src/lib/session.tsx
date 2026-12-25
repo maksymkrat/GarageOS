@@ -12,6 +12,7 @@ import {
 
 import { refreshSession, signOut as signOutRequest } from '@/api/auth';
 import { ApiError, demo, setAccessToken, setUnauthorizedHandler } from '@/api/client';
+import { queryClient } from '@/queries/client';
 import type { Session } from '@/types/domain';
 
 const STORE_KEY = 'garageos.session';
@@ -59,6 +60,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     current.current = next;
     setAccessToken(next?.accessToken ?? null);
     setSession(next);
+    // The next account on this phone must not see what the previous one loaded.
+    if (next === null) queryClient.clear();
     void save(next);
   }, []);
 

@@ -118,7 +118,7 @@ export default function HomeScreen() {
       <ConfirmDialog
         visible={confirmingDelete}
         title="Видалити акаунт?"
-        body="Ваша техніка, журнал обслуговування й фото зникнуть назавжди. Це не скасувати."
+        body="Ваша техніка, журнал обслуговування, клієнти сервісу, наряди й фото зникнуть назавжди. Це не скасувати."
         confirmLabel="Видалити"
         onConfirm={() => {
           setConfirmingDelete(false);

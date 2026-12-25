@@ -22,23 +22,24 @@ public class OrderService(
     private const string PhotoNotFound = "Фото не знайдено";
 
     public async Task<IReadOnlyList<OrderDto>> GetOrdersAsync(
+        int userId,
         bool includeLines,
         CancellationToken ct = default)
     {
         var today = Today();
-        var rows = await orders.GetAllAsync(includeLines, ct);
+        var rows = await orders.GetAllAsync(userId, includeLines, ct);
 
         return [.. rows.Select(x => x.ToModel().ToDto(today))];
     }
 
-    public async Task<OrderDetailDto> GetOrderDetailAsync(int id, CancellationToken ct = default)
+    public async Task<OrderDetailDto> GetOrderDetailAsync(int userId, int id, CancellationToken ct = default)
     {
         var today = Today();
 
-        var order = await orders.GetByIdAsync(id, ct)
+        var order = await orders.GetByIdAsync(userId, id, ct)
                     ?? throw new NotFoundException(OrderNotFound);
 
-        var vehicle = await vehicles.GetByIdAsync(order.ClientVehicleId, ct)
+        var vehicle = await vehicles.GetByIdAsync(userId, order.ClientVehicleId, ct)
                       ?? throw new NotFoundException("Авто наряду не знайдено");
 
         var debt = await vehicles.GetDebtAsync(order.ClientVehicleId, ct);
@@ -50,12 +51,13 @@ public class OrderService(
     }
 
     public async Task<OrderDto> CreateOrderAsync(
+        int userId,
         CreateOrderRequest request,
         CancellationToken ct = default)
     {
         var today = Today();
 
-        var vehicle = await vehicles.GetByIdAsync(request.ClientVehicleId, ct)
+        var vehicle = await vehicles.GetForUpdateAsync(userId, request.ClientVehicleId, ct)
             ?? throw new NotFoundException("Авто не знайдено");
 
         var order = new OrderEntity
@@ -77,13 +79,14 @@ public class OrderService(
     }
 
     public async Task<OrderDto> UpdateOrderAsync(
+        int userId,
         int id,
         UpdateOrderRequest request,
         CancellationToken ct = default)
     {
         var today = Today();
 
-        var order = await orders.GetForUpdateAsync(id, ct)
+        var order = await orders.GetForUpdateAsync(userId, id, ct)
                     ?? throw new NotFoundException(OrderNotFound);
 
         order.Description = request.Description.Trim();
@@ -93,9 +96,9 @@ public class OrderService(
         return order.ToModel().ToDto(today);
     }
 
-    public async Task DeleteOrderAsync(int id, CancellationToken ct = default)
+    public async Task DeleteOrderAsync(int userId, int id, CancellationToken ct = default)
     {
-        var order = await orders.GetForUpdateAsync(id, ct)
+        var order = await orders.GetForUpdateAsync(userId, id, ct)
                     ?? throw new NotFoundException(OrderNotFound);
 
         orders.Remove(order);
@@ -105,14 +108,14 @@ public class OrderService(
         photos.DeleteAll(PhotoOwner.Order, id);
     }
 
-    public async Task<OrderDetailDto> PayOrderAsync(int id, CancellationToken ct = default)
+    public async Task<OrderDetailDto> PayOrderAsync(int userId, int id, CancellationToken ct = default)
     {
         var today = Today();
 
-        var order = await orders.GetForUpdateAsync(id, ct)
+        var order = await orders.GetForUpdateAsync(userId, id, ct)
                     ?? throw new NotFoundException(OrderNotFound);
 
-        var vehicle = await vehicles.GetForUpdateAsync(order.ClientVehicleId, ct)
+        var vehicle = await vehicles.GetForUpdateAsync(userId, order.ClientVehicleId, ct)
                       ?? throw new NotFoundException("Авто наряду не знайдено");
 
         OrderPayment.Settle([order], vehicle);
@@ -128,11 +131,12 @@ public class OrderService(
     }
 
     public async Task<OrderWorkDto> AddWorkAsync(
+        int userId,
         int orderId,
         OrderWorkRequest request,
         CancellationToken ct = default)
     {
-        await RequireOrderAsync(orderId, ct);
+        await RequireOrderAsync(userId, orderId, ct);
 
         var work = NewWork(request);
         work.OrderId = orderId;
@@ -145,12 +149,13 @@ public class OrderService(
     }
 
     public async Task<OrderWorkDto> UpdateWorkAsync(
+        int userId,
         int orderId,
         int workId,
         OrderWorkRequest request,
         CancellationToken ct = default)
     {
-        var work = await orders.GetWorkForUpdateAsync(orderId, workId, ct)
+        var work = await orders.GetWorkForUpdateAsync(userId, orderId, workId, ct)
                    ?? throw new NotFoundException(WorkNotFound);
 
         work.Description = request.Description.Trim();
@@ -162,9 +167,9 @@ public class OrderService(
         return work.ToModel().ToDto();
     }
 
-    public async Task DeleteWorkAsync(int orderId, int workId, CancellationToken ct = default)
+    public async Task DeleteWorkAsync(int userId, int orderId, int workId, CancellationToken ct = default)
     {
-        var work = await orders.GetWorkForUpdateAsync(orderId, workId, ct)
+        var work = await orders.GetWorkForUpdateAsync(userId, orderId, workId, ct)
                    ?? throw new NotFoundException(WorkNotFound);
 
         orders.RemoveWork(work);
@@ -173,11 +178,12 @@ public class OrderService(
     }
 
     public async Task<OrderPartDto> AddPartAsync(
+        int userId,
         int orderId,
         OrderPartRequest request,
         CancellationToken ct = default)
     {
-        await RequireOrderAsync(orderId, ct);
+        await RequireOrderAsync(userId, orderId, ct);
 
         var part = NewPart(request);
         part.OrderId = orderId;
@@ -190,12 +196,13 @@ public class OrderService(
     }
 
     public async Task<OrderPartDto> UpdatePartAsync(
+        int userId,
         int orderId,
         int partId,
         OrderPartRequest request,
         CancellationToken ct = default)
     {
-        var part = await orders.GetPartForUpdateAsync(orderId, partId, ct)
+        var part = await orders.GetPartForUpdateAsync(userId, orderId, partId, ct)
                    ?? throw new NotFoundException(PartNotFound);
 
         part.Description = request.Description.Trim();
@@ -208,9 +215,9 @@ public class OrderService(
         return part.ToModel().ToDto();
     }
 
-    public async Task DeletePartAsync(int orderId, int partId, CancellationToken ct = default)
+    public async Task DeletePartAsync(int userId, int orderId, int partId, CancellationToken ct = default)
     {
-        var part = await orders.GetPartForUpdateAsync(orderId, partId, ct)
+        var part = await orders.GetPartForUpdateAsync(userId, orderId, partId, ct)
                    ?? throw new NotFoundException(PartNotFound);
 
         orders.RemovePart(part);
@@ -219,11 +226,12 @@ public class OrderService(
     }
 
     public async Task<OrderPhotoDto> AddPhotoAsync(
+        int userId,
         int orderId,
         Stream upload,
         CancellationToken ct = default)
     {
-        await RequireOrderAsync(orderId, ct);
+        await RequireOrderAsync(userId, orderId, ct);
 
         var photoId = Guid.CreateVersion7();
         var processed = PhotoProcessor.Process(upload);
@@ -245,9 +253,9 @@ public class OrderService(
         return photo.ToModel().ToDto();
     }
 
-    public async Task DeletePhotoAsync(int orderId, int photoId, CancellationToken ct = default)
+    public async Task DeletePhotoAsync(int userId, int orderId, int photoId, CancellationToken ct = default)
     {
-        var photo = await orders.GetPhotoForUpdateAsync(orderId, photoId, ct)
+        var photo = await orders.GetPhotoForUpdateAsync(userId, orderId, photoId, ct)
                     ?? throw new NotFoundException(PhotoNotFound);
 
         var file = photo.PhotoId;
@@ -260,21 +268,22 @@ public class OrderService(
     }
 
     public async Task<StoredPhoto> GetPhotoAsync(
+        int userId,
         int orderId,
         int photoId,
         PhotoSize size,
         CancellationToken ct = default)
     {
-        var photo = await orders.GetPhotoForUpdateAsync(orderId, photoId, ct)
+        var photo = await orders.GetPhotoForUpdateAsync(userId, orderId, photoId, ct)
                     ?? throw new NotFoundException(PhotoNotFound);
 
         return photos.Open(PhotoOwner.Order, orderId, photo.PhotoId, size)
                ?? throw new NotFoundException(PhotoNotFound);
     }
 
-    private async Task RequireOrderAsync(int orderId, CancellationToken ct)
+    private async Task RequireOrderAsync(int userId, int orderId, CancellationToken ct)
     {
-        if (!await orders.ExistsAsync(orderId, ct))
+        if (!await orders.ExistsAsync(userId, orderId, ct))
         {
             throw new NotFoundException(OrderNotFound);
         }

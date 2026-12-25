@@ -51,19 +51,16 @@ namespace GarageOS.DAL.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<int?>("UserId")
+                    b.Property<int>("UserId")
                         .HasColumnType("integer")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_clients");
 
-                    b.HasIndex("Phone")
+                    b.HasIndex("UserId", "Phone")
                         .IsUnique()
-                        .HasDatabaseName("ix_clients_phone");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_clients_user_id");
+                        .HasDatabaseName("ix_clients_user_id_phone");
 
                     b.ToTable("clients", (string)null);
                 });
@@ -613,7 +610,8 @@ namespace GarageOS.DAL.Migrations
                     b.HasOne("GarageOS.DAL.Entities.UserEntity", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull)
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
                         .HasConstraintName("fk_clients_users_user_id");
 
                     b.Navigation("User");
@@ -624,7 +622,7 @@ namespace GarageOS.DAL.Migrations
                     b.HasOne("GarageOS.DAL.Entities.ClientEntity", "Client")
                         .WithMany("Vehicles")
                         .HasForeignKey("ClientId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_client_vehicles_clients_client_id");
 

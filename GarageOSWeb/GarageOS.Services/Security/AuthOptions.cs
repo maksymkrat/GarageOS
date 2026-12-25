@@ -20,8 +20,6 @@ public sealed class TelegramOptions
 
     public string BotToken { get; set; } = string.Empty;
 
-    public long OwnerId { get; set; }
-
     public string BotUsername { get; set; } = string.Empty;
 }
 

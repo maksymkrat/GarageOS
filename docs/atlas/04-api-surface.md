@@ -21,26 +21,26 @@
 | `GET /client-vehicles` | — | `ClientVehicle[]` | — | `client-vehicles.ts` |
 | `GET /client-vehicles/{id}` | `id` у шляху | `ClientVehicleDetail` | `404` «Авто не знайдено» | `client-vehicles.ts` |
 | `POST /client-vehicles` | `CreateClientVehicleInput` | `ClientVehicle` | — (валідація TO-BE) | `client-vehicles.ts` |
-| `PUT /client-vehicles/{id}/status` | `id` у шляху, `UpdateClientVehicleStatusInput` | `ClientVehicle` | `404` «Авто не знайдено», `403` не майстер | `client-vehicles.ts` |
-| `POST /client-vehicles/{id}/pay` | `id` у шляху, тіла немає | `ClientVehicleDetail` | `404` «Авто не знайдено», `403` не майстер | `client-vehicles.ts` |
-| `POST /client-vehicles/{id}/photo` | `id` у шляху, `multipart/form-data`, поле `file` | `ClientVehicle` | `400` «Не вдалося прочитати зображення», `404` «Авто не знайдено», `403` не майстер | `client-vehicles.ts` |
-| `DELETE /client-vehicles/{id}/photo` | `id` у шляху | `ClientVehicle` | `404` «Авто не знайдено», `403` не майстер | `client-vehicles.ts` |
-| `GET /client-vehicles/{id}/photo/{photoId}` | два id у шляху, `size` = `full` \| `thumb` | `image/webp` | `404` «Фото не знайдено», `403` не майстер | `client-vehicles.ts` |
+| `PUT /client-vehicles/{id}/status` | `id` у шляху, `UpdateClientVehicleStatusInput` | `ClientVehicle` | `404` «Авто не знайдено» | `client-vehicles.ts` |
+| `POST /client-vehicles/{id}/pay` | `id` у шляху, тіла немає | `ClientVehicleDetail` | `404` «Авто не знайдено» | `client-vehicles.ts` |
+| `POST /client-vehicles/{id}/photo` | `id` у шляху, `multipart/form-data`, поле `file` | `ClientVehicle` | `400` «Не вдалося прочитати зображення», `404` «Авто не знайдено» | `client-vehicles.ts` |
+| `DELETE /client-vehicles/{id}/photo` | `id` у шляху | `ClientVehicle` | `404` «Авто не знайдено» | `client-vehicles.ts` |
+| `GET /client-vehicles/{id}/photo/{photoId}` | два id у шляху, `size` = `full` \| `thumb` | `image/webp` | `404` «Фото не знайдено» | `client-vehicles.ts` |
 | `GET /orders` | `includeLines` (bool, типово `false`) | `Order[]` | — | `orders.ts` |
 | `GET /orders/{id}` | `id` у шляху | `OrderDetail` | `404` «Наряд не знайдено», `404` «Авто наряду не знайдено» | `orders.ts` |
-| `POST /orders` | `CreateOrderInput` | `Order` | `404` «Авто не знайдено», `403` не майстер | `orders.ts` |
-| `PUT /orders/{id}` | `id` у шляху, `UpdateOrderInput` — лише скарга | `Order` | `404` «Наряд не знайдено», `403` не майстер | `orders.ts` |
-| `DELETE /orders/{id}` | `id` у шляху | `204`, тіла немає | `404` «Наряд не знайдено», `403` не майстер | `orders.ts` |
-| `POST /orders/{id}/pay` | `id` у шляху, тіла немає | `OrderDetail` | `404` «Наряд не знайдено», `404` «Авто наряду не знайдено», `403` не майстер | `orders.ts` |
-| `POST /orders/{id}/photos` | `id` у шляху, `multipart/form-data`, поле `file` | `OrderPhoto` | `400` «Не вдалося прочитати зображення», `404` «Наряд не знайдено», `403` не майстер | `orders.ts` |
-| `DELETE /orders/{id}/photos/{photoId}` | два `id` у шляху | `204`, тіла немає | `404` «Фото не знайдено», `403` не майстер | `orders.ts` |
-| `GET /orders/{id}/photos/{photoId}` | два `id` у шляху, `size` = `full` \| `thumb` | `image/webp` | `404` «Фото не знайдено», `403` не майстер | `orders.ts` |
-| `POST /orders/{id}/works` | `id` у шляху, `OrderWorkInput` | `OrderWork` | `404` «Наряд не знайдено», `403` не майстер | `orders.ts` |
-| `PUT /orders/{id}/works/{workId}` | два `id` у шляху, `OrderWorkInput` | `OrderWork` | `404` «Роботу не знайдено», `403` не майстер | `orders.ts` |
-| `DELETE /orders/{id}/works/{workId}` | два `id` у шляху | `204`, тіла немає | `404` «Роботу не знайдено», `403` не майстер | `orders.ts` |
-| `POST /orders/{id}/parts` | `id` у шляху, `OrderPartInput` | `OrderPart` | `404` «Наряд не знайдено», `403` не майстер | `orders.ts` |
-| `PUT /orders/{id}/parts/{partId}` | два `id` у шляху, `OrderPartInput` | `OrderPart` | `404` «Деталь не знайдено», `403` не майстер | `orders.ts` |
-| `DELETE /orders/{id}/parts/{partId}` | два `id` у шляху | `204`, тіла немає | `404` «Деталь не знайдено», `403` не майстер | `orders.ts` |
+| `POST /orders` | `CreateOrderInput` | `Order` | `404` «Авто не знайдено» | `orders.ts` |
+| `PUT /orders/{id}` | `id` у шляху, `UpdateOrderInput` — лише скарга | `Order` | `404` «Наряд не знайдено» | `orders.ts` |
+| `DELETE /orders/{id}` | `id` у шляху | `204`, тіла немає | `404` «Наряд не знайдено» | `orders.ts` |
+| `POST /orders/{id}/pay` | `id` у шляху, тіла немає | `OrderDetail` | `404` «Наряд не знайдено», `404` «Авто наряду не знайдено» | `orders.ts` |
+| `POST /orders/{id}/photos` | `id` у шляху, `multipart/form-data`, поле `file` | `OrderPhoto` | `400` «Не вдалося прочитати зображення», `404` «Наряд не знайдено» | `orders.ts` |
+| `DELETE /orders/{id}/photos/{photoId}` | два `id` у шляху | `204`, тіла немає | `404` «Фото не знайдено» | `orders.ts` |
+| `GET /orders/{id}/photos/{photoId}` | два `id` у шляху, `size` = `full` \| `thumb` | `image/webp` | `404` «Фото не знайдено» | `orders.ts` |
+| `POST /orders/{id}/works` | `id` у шляху, `OrderWorkInput` | `OrderWork` | `404` «Наряд не знайдено» | `orders.ts` |
+| `PUT /orders/{id}/works/{workId}` | два `id` у шляху, `OrderWorkInput` | `OrderWork` | `404` «Роботу не знайдено» | `orders.ts` |
+| `DELETE /orders/{id}/works/{workId}` | два `id` у шляху | `204`, тіла немає | `404` «Роботу не знайдено» | `orders.ts` |
+| `POST /orders/{id}/parts` | `id` у шляху, `OrderPartInput` | `OrderPart` | `404` «Наряд не знайдено» | `orders.ts` |
+| `PUT /orders/{id}/parts/{partId}` | два `id` у шляху, `OrderPartInput` | `OrderPart` | `404` «Деталь не знайдено» | `orders.ts` |
+| `DELETE /orders/{id}/parts/{partId}` | два `id` у шляху | `204`, тіла немає | `404` «Деталь не знайдено» | `orders.ts` |
 | `GET /finance?period=` | `week` \| `month` \| `year` | `FinanceOverview` | — | `finance.ts` |
 | `GET /my-vehicles` | `includeLog` (bool, типово `false`) | `MyVehicle[]` | `401` без токена | `vehicles.ts` |
 | `GET /my-vehicles/{id}` | `id` у шляху, `includeLog` (bool, типово `false`) | `MyVehicle` | `404` «Техніку не знайдено», `401` без токена | `vehicles.ts` |
@@ -73,16 +73,14 @@
 
 | Ендпойнти | Кому | Як перевіряється |
 |-----------|------|------------------|
-| двадцять чотири `/client-vehicles*`, `/orders*`, `/finance` | лише майстер — один акаунт, за `Telegram:OwnerId` | `[Authorize(AuthPolicies.Master)]`, claim `master=true` |
+| двадцять чотири `/client-vehicles*`, `/orders*`, `/finance` | лише майстер, який завів клієнта | `[Authorize]`, `clients.user_id` = claim `sub` |
 | одинадцять `/my-vehicles*` | лише власник техніки | `[Authorize]`, `userId` з claim `sub` |
 
-`GET /my-vehicles` **залежить від суб'єкта**: той самий запит із двома різними
-токенами віддає різні списки.
+Обидві групи **залежать від суб'єкта**: той самий запит із двома різними
+токенами віддає різні дані.
 
-**Чужому акаунту сервіс віддає `403`, а не `401`.** Токен дійсний, бракує саме
-права — і це різні відповіді: `401` означає «увійди», `403` — «увійшов не той».
-Майстер один, бо `Telegram:OwnerId` — одне число
-([ADR-0022](adr/0022-order-crud-and-service-authorization.md)).
+**Чужий запис — `404`, а не `403`**: `403` підтвердив би, що він існує. Ролей
+немає ([ADR-0044](adr/0044-every-user-has-own-workshop.md)).
 
 ## Вхід
 
@@ -101,7 +99,7 @@
 
 `202` на видачу коду, а не `200`: сесії ще немає, повернулася лише обіцянка, що
 код пішов у чат. `Session` несе `accessToken`, `refreshToken`, `expiresIn`
-(секунди, не дата — клієнту потрібен відлік, а не момент), `master` і профіль.
+(секунди, не дата — клієнту потрібен відлік, а не момент) і профіль.
 
 `GET /auth/bot` віддає нік бота з `Telegram:BotUsername`, щоб клієнт не
 тримав власної копії: розходження двох копій одного разу вже відправило
@@ -117,8 +115,8 @@
   тіло запиту middleware читати нічим. Без неї чужий Telegram засипається
   кодами з різних адрес.
 
-`DELETE /account` прибирає рядок `users`, техніку, журнал, коди й фото; картка
-клієнта в майстерні лишається без зв'язку з акаунтом. Він поза `/auth/*`, щоб на
+`DELETE /account` прибирає рядок `users`, техніку, журнал, коди, клієнтів сервісу
+з авто й нарядами та всі фото ([ADR-0044](adr/0044-every-user-has-own-workshop.md)). Він поза `/auth/*`, щоб на
 нього діяв тихий refresh.
 
 **Вхід перевіряльника Google** іде тими самими `request-code` і `verify`, але код

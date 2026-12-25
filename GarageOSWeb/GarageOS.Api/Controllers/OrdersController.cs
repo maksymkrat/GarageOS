@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GarageOS.Api.Controllers;
 
 [ApiController]
-[Authorize(AuthPolicies.Master)]
+[Authorize]
 [Route("orders")]
 public class OrdersController(IOrderService orders) : ControllerBase
 {
@@ -19,30 +19,30 @@ public class OrdersController(IOrderService orders) : ControllerBase
     public Task<IReadOnlyList<OrderDto>> GetAll(
         [FromQuery] bool includeLines,
         CancellationToken ct) =>
-        orders.GetOrdersAsync(includeLines, ct);
+        orders.GetOrdersAsync(User.UserId(), includeLines, ct);
 
     [HttpGet("{id:int}")]
     public Task<OrderDetailDto> GetById(int id, CancellationToken ct) =>
-        orders.GetOrderDetailAsync(id, ct);
+        orders.GetOrderDetailAsync(User.UserId(), id, ct);
 
     [HttpPost]
     public async Task<ActionResult<OrderDto>> Create(
         CreateOrderRequest request,
         CancellationToken ct)
     {
-        var order = await orders.CreateOrderAsync(request, ct);
+        var order = await orders.CreateOrderAsync(User.UserId(), request, ct);
 
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
     }
 
     [HttpPut("{id:int}")]
     public Task<OrderDto> Update(int id, UpdateOrderRequest request, CancellationToken ct) =>
-        orders.UpdateOrderAsync(id, request, ct);
+        orders.UpdateOrderAsync(User.UserId(), id, request, ct);
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        await orders.DeleteOrderAsync(id, ct);
+        await orders.DeleteOrderAsync(User.UserId(), id, ct);
 
         return NoContent();
     }
@@ -61,7 +61,7 @@ public class OrdersController(IOrderService orders) : ControllerBase
         await file.CopyToAsync(buffer, ct);
         buffer.Position = 0;
 
-        var photo = await orders.AddPhotoAsync(id, buffer, ct);
+        var photo = await orders.AddPhotoAsync(User.UserId(), id, buffer, ct);
 
         return CreatedAtAction(nameof(GetById), new { id }, photo);
     }
@@ -69,7 +69,7 @@ public class OrdersController(IOrderService orders) : ControllerBase
     [HttpDelete("{id:int}/photos/{photoId:int}")]
     public async Task<IActionResult> DeletePhoto(int id, int photoId, CancellationToken ct)
     {
-        await orders.DeletePhotoAsync(id, photoId, ct);
+        await orders.DeletePhotoAsync(User.UserId(), id, photoId, ct);
 
         return NoContent();
     }
@@ -82,6 +82,7 @@ public class OrdersController(IOrderService orders) : ControllerBase
         CancellationToken ct)
     {
         var photo = await orders.GetPhotoAsync(
+            User.UserId(),
             id,
             photoId,
             ContractFormat.ParsePhotoSize(size),
@@ -94,7 +95,7 @@ public class OrdersController(IOrderService orders) : ControllerBase
 
     [HttpPost("{id:int}/pay")]
     public Task<OrderDetailDto> Pay(int id, CancellationToken ct) =>
-        orders.PayOrderAsync(id, ct);
+        orders.PayOrderAsync(User.UserId(), id, ct);
 
     [HttpPost("{id:int}/works")]
     public async Task<ActionResult<OrderWorkDto>> AddWork(
@@ -102,7 +103,7 @@ public class OrdersController(IOrderService orders) : ControllerBase
         OrderWorkRequest request,
         CancellationToken ct)
     {
-        var work = await orders.AddWorkAsync(id, request, ct);
+        var work = await orders.AddWorkAsync(User.UserId(), id, request, ct);
 
         return CreatedAtAction(nameof(GetById), new { id }, work);
     }
@@ -113,12 +114,12 @@ public class OrdersController(IOrderService orders) : ControllerBase
         int workId,
         OrderWorkRequest request,
         CancellationToken ct) =>
-        orders.UpdateWorkAsync(id, workId, request, ct);
+        orders.UpdateWorkAsync(User.UserId(), id, workId, request, ct);
 
     [HttpDelete("{id:int}/works/{workId:int}")]
     public async Task<IActionResult> DeleteWork(int id, int workId, CancellationToken ct)
     {
-        await orders.DeleteWorkAsync(id, workId, ct);
+        await orders.DeleteWorkAsync(User.UserId(), id, workId, ct);
 
         return NoContent();
     }
@@ -129,7 +130,7 @@ public class OrdersController(IOrderService orders) : ControllerBase
         OrderPartRequest request,
         CancellationToken ct)
     {
-        var part = await orders.AddPartAsync(id, request, ct);
+        var part = await orders.AddPartAsync(User.UserId(), id, request, ct);
 
         return CreatedAtAction(nameof(GetById), new { id }, part);
     }
@@ -140,12 +141,12 @@ public class OrdersController(IOrderService orders) : ControllerBase
         int partId,
         OrderPartRequest request,
         CancellationToken ct) =>
-        orders.UpdatePartAsync(id, partId, request, ct);
+        orders.UpdatePartAsync(User.UserId(), id, partId, request, ct);
 
     [HttpDelete("{id:int}/parts/{partId:int}")]
     public async Task<IActionResult> DeletePart(int id, int partId, CancellationToken ct)
     {
-        await orders.DeletePartAsync(id, partId, ct);
+        await orders.DeletePartAsync(User.UserId(), id, partId, ct);
 
         return NoContent();
     }

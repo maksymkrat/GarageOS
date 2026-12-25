@@ -1,12 +1,6 @@
 using System.Security.Claims;
-using GarageOS.Services.Security;
 
 namespace GarageOS.Api.Infrastructure;
-
-public static class AuthPolicies
-{
-    public const string Master = "master";
-}
 
 public static class RateLimitPolicies
 {
@@ -22,7 +16,4 @@ public static class ClaimsPrincipalExtensions
 
         return int.Parse(sub);
     }
-
-    public static bool IsMaster(this ClaimsPrincipal principal) =>
-        principal.FindFirstValue(AccessTokenFactory.MasterClaim) == "true";
 }

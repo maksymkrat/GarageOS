@@ -5,42 +5,42 @@ namespace GarageOS.Services.Abstractions;
 
 public interface IClientVehicleService
 {
-    Task<IReadOnlyList<ClientVehicleDto>> GetVehiclesAsync(CancellationToken ct = default);
-    Task<ClientVehicleDetailDto> GetVehicleDetailAsync(int id, CancellationToken ct = default);
-    Task<ClientVehicleDto> CreateVehicleAsync(CreateClientVehicleRequest request, CancellationToken ct = default);
-    Task<ClientVehicleDto> UpdateStatusAsync(int id, UpdateClientVehicleStatusRequest request, CancellationToken ct = default);
-    Task<ClientVehicleDetailDto> PayVehicleAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<ClientVehicleDto>> GetVehiclesAsync(int userId, CancellationToken ct = default);
+    Task<ClientVehicleDetailDto> GetVehicleDetailAsync(int userId, int id, CancellationToken ct = default);
+    Task<ClientVehicleDto> CreateVehicleAsync(int userId, CreateClientVehicleRequest request, CancellationToken ct = default);
+    Task<ClientVehicleDto> UpdateStatusAsync(int userId, int id, UpdateClientVehicleStatusRequest request, CancellationToken ct = default);
+    Task<ClientVehicleDetailDto> PayVehicleAsync(int userId, int id, CancellationToken ct = default);
 
-    Task<ClientVehicleDto> SetPhotoAsync(int id, Stream upload, CancellationToken ct = default);
-    Task<ClientVehicleDto> DeletePhotoAsync(int id, CancellationToken ct = default);
-    Task<StoredPhoto> GetPhotoAsync(int id, Guid photoId, PhotoSize size, CancellationToken ct = default);
+    Task<ClientVehicleDto> SetPhotoAsync(int userId, int id, Stream upload, CancellationToken ct = default);
+    Task<ClientVehicleDto> DeletePhotoAsync(int userId, int id, CancellationToken ct = default);
+    Task<StoredPhoto> GetPhotoAsync(int userId, int id, Guid photoId, PhotoSize size, CancellationToken ct = default);
 }
 
 public interface IOrderService
 {
-    Task<IReadOnlyList<OrderDto>> GetOrdersAsync(bool includeLines, CancellationToken ct = default);
-    Task<OrderDetailDto> GetOrderDetailAsync(int id, CancellationToken ct = default);
-    Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default);
-    Task<OrderDto> UpdateOrderAsync(int id, UpdateOrderRequest request, CancellationToken ct = default);
-    Task DeleteOrderAsync(int id, CancellationToken ct = default);
-    Task<OrderDetailDto> PayOrderAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<OrderDto>> GetOrdersAsync(int userId, bool includeLines, CancellationToken ct = default);
+    Task<OrderDetailDto> GetOrderDetailAsync(int userId, int id, CancellationToken ct = default);
+    Task<OrderDto> CreateOrderAsync(int userId, CreateOrderRequest request, CancellationToken ct = default);
+    Task<OrderDto> UpdateOrderAsync(int userId, int id, UpdateOrderRequest request, CancellationToken ct = default);
+    Task DeleteOrderAsync(int userId, int id, CancellationToken ct = default);
+    Task<OrderDetailDto> PayOrderAsync(int userId, int id, CancellationToken ct = default);
 
-    Task<OrderPhotoDto> AddPhotoAsync(int orderId, Stream upload, CancellationToken ct = default);
-    Task DeletePhotoAsync(int orderId, int photoId, CancellationToken ct = default);
-    Task<StoredPhoto> GetPhotoAsync(int orderId, int photoId, PhotoSize size, CancellationToken ct = default);
+    Task<OrderPhotoDto> AddPhotoAsync(int userId, int orderId, Stream upload, CancellationToken ct = default);
+    Task DeletePhotoAsync(int userId, int orderId, int photoId, CancellationToken ct = default);
+    Task<StoredPhoto> GetPhotoAsync(int userId, int orderId, int photoId, PhotoSize size, CancellationToken ct = default);
 
-    Task<OrderWorkDto> AddWorkAsync(int orderId, OrderWorkRequest request, CancellationToken ct = default);
-    Task<OrderWorkDto> UpdateWorkAsync(int orderId, int workId, OrderWorkRequest request, CancellationToken ct = default);
-    Task DeleteWorkAsync(int orderId, int workId, CancellationToken ct = default);
+    Task<OrderWorkDto> AddWorkAsync(int userId, int orderId, OrderWorkRequest request, CancellationToken ct = default);
+    Task<OrderWorkDto> UpdateWorkAsync(int userId, int orderId, int workId, OrderWorkRequest request, CancellationToken ct = default);
+    Task DeleteWorkAsync(int userId, int orderId, int workId, CancellationToken ct = default);
 
-    Task<OrderPartDto> AddPartAsync(int orderId, OrderPartRequest request, CancellationToken ct = default);
-    Task<OrderPartDto> UpdatePartAsync(int orderId, int partId, OrderPartRequest request, CancellationToken ct = default);
-    Task DeletePartAsync(int orderId, int partId, CancellationToken ct = default);
+    Task<OrderPartDto> AddPartAsync(int userId, int orderId, OrderPartRequest request, CancellationToken ct = default);
+    Task<OrderPartDto> UpdatePartAsync(int userId, int orderId, int partId, OrderPartRequest request, CancellationToken ct = default);
+    Task DeletePartAsync(int userId, int orderId, int partId, CancellationToken ct = default);
 }
 
 public interface IFinanceService
 {
-    Task<FinanceOverviewDto> GetOverviewAsync(string period, CancellationToken ct = default);
+    Task<FinanceOverviewDto> GetOverviewAsync(int userId, string period, CancellationToken ct = default);
 }
 
 public interface IMyVehicleService

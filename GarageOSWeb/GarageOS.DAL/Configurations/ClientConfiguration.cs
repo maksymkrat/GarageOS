@@ -12,11 +12,11 @@ public class ClientConfiguration : IEntityTypeConfiguration<ClientEntity>
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Phone).HasMaxLength(10).IsRequired();
 
-        builder.HasIndex(x => x.Phone).IsUnique();
+        builder.HasIndex(x => new { x.UserId, x.Phone }).IsUnique();
 
         builder.HasOne(x => x.User)
             .WithMany()
             .HasForeignKey(x => x.UserId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

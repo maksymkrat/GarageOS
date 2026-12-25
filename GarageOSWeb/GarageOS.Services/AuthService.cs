@@ -191,8 +191,7 @@ public class AuthService(
 
         await uow.SaveChangesAsync(ct);
 
-        var access = accessTokens.Create(user.Id, user.TelegramId, now);
-        var isMaster = telegramOptions.Value.OwnerId != 0 && telegramOptions.Value.OwnerId == user.TelegramId;
+        var access = accessTokens.Create(user.Id, now);
 
         if (notify)
         {
@@ -210,7 +209,6 @@ public class AuthService(
             access.Value,
             refreshToken,
             (int)access.Lifetime.TotalSeconds,
-            isMaster,
             new UserProfileDto(user.Id, user.FirstName, user.LastName, user.Phone));
     }
 }

@@ -8,7 +8,6 @@ namespace GarageOS.Services;
 
 public class TelegramSignInService(
     IUserRepository users,
-    IClientRepository clients,
     IUnitOfWork uow,
     ILogger<TelegramSignInService> log) : ITelegramSignInService
 {
@@ -56,13 +55,6 @@ public class TelegramSignInService(
         };
 
         users.Add(user);
-
-        var client = await clients.GetByPhoneAsync(phone, ct);
-
-        if (client is not null && client.UserId is null)
-        {
-            client.User = user;
-        }
 
         await uow.SaveChangesAsync(ct);
 

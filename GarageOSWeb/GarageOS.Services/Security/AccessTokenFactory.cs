@@ -9,20 +9,16 @@ public sealed record AccessToken(string Value, TimeSpan Lifetime);
 
 public interface IAccessTokenFactory
 {
-    AccessToken Create(int userId, long telegramId, DateTime now);
+    AccessToken Create(int userId, DateTime now);
 }
 
-public sealed class AccessTokenFactory(
-    IOptions<JwtOptions> jwtOptions,
-    IOptions<TelegramOptions> telegramOptions) : IAccessTokenFactory
+public sealed class AccessTokenFactory(IOptions<JwtOptions> jwtOptions) : IAccessTokenFactory
 {
-    public const string MasterClaim = "master";
-
     private const int MinimumKeyBytes = 32;
 
     private readonly JsonWebTokenHandler _handler = new();
 
-    public AccessToken Create(int userId, long telegramId, DateTime now)
+    public AccessToken Create(int userId, DateTime now)
     {
         var jwt = jwtOptions.Value;
 
@@ -35,8 +31,6 @@ public sealed class AccessTokenFactory(
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key));
 
-        var isMaster = telegramOptions.Value.OwnerId != 0 && telegramOptions.Value.OwnerId == telegramId;
-
         var token = _handler.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = jwt.Issuer,
@@ -46,8 +40,7 @@ public sealed class AccessTokenFactory(
             Expires = now + jwt.AccessLifetime,
             Claims = new Dictionary<string, object>
             {
-                [JwtRegisteredClaimNames.Sub] = userId.ToString(),
-                [MasterClaim] = isMaster ? "true" : "false"
+                [JwtRegisteredClaimNames.Sub] = userId.ToString()
             },
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
         });

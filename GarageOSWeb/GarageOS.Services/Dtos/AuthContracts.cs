@@ -14,5 +14,4 @@ public sealed record SessionDto(
     string AccessToken,
     string RefreshToken,
     int ExpiresIn,
-    bool Master,
     UserProfileDto User);

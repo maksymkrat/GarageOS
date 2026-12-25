@@ -8,5 +8,5 @@ public sealed class Client
 
     public required string Phone { get; set; }
 
-    public int? UserId { get; set; }
+    public int UserId { get; init; }
 }

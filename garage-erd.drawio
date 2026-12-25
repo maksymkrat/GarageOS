@@ -3,7 +3,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="client" value="&lt;b&gt;Client&lt;/b&gt;&lt;hr size=1&gt;PK id: number&lt;br&gt;name: string&lt;br&gt;phone: string&lt;br&gt;FK userId? → User.id&lt;hr size=1&gt;createdAt: datetime&lt;br&gt;updatedAt: datetime" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=10;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="client" value="&lt;b&gt;Client&lt;/b&gt;&lt;hr size=1&gt;PK id: number&lt;br&gt;name: string&lt;br&gt;phone: string&lt;br&gt;FK userId → User.id&lt;hr size=1&gt;createdAt: datetime&lt;br&gt;updatedAt: datetime" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=10;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="220" height="170" as="geometry" />
         </mxCell>
         <mxCell id="clientVehicle" value="&lt;b&gt;ClientVehicle (ADR-0014)&lt;/b&gt;&lt;hr size=1&gt;PK id: number&lt;br&gt;FK clientId → Client.id&lt;br&gt;plate: string&lt;br&gt;make: string&lt;br&gt;model: string&lt;br&gt;year?: number&lt;br&gt;status: ClientVehicleStatus (enum)&lt;br&gt;mileage?: number&lt;br&gt;mileageUnit: MileageUnit (enum)&lt;br&gt;lastVisit: date&lt;br&gt;nextService?: date&lt;br&gt;debt: number (derived)&lt;hr size=1&gt;createdAt: datetime&lt;br&gt;updatedAt: datetime" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=10;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">

@@ -7,11 +7,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace GarageOS.Api.Controllers;
 
 [ApiController]
-[Authorize(AuthPolicies.Master)]
+[Authorize]
 [Route("finance")]
 public class FinanceController(IFinanceService finance) : ControllerBase
 {
     [HttpGet]
     public Task<FinanceOverviewDto> Get([FromQuery] string period, CancellationToken ct) =>
-        finance.GetOverviewAsync(period, ct);
+        finance.GetOverviewAsync(User.UserId(), period, ct);
 }

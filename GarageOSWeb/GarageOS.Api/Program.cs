@@ -80,9 +80,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization(options => options.AddPolicy(
-    AuthPolicies.Master,
-    policy => policy.RequireClaim(AccessTokenFactory.MasterClaim, "true")));
+builder.Services.AddAuthorization();
 
 // On the server the API sits behind the host's nginx and publishes its port on
 // 127.0.0.1 only, so whoever sets X-Forwarded-For is already on the machine.

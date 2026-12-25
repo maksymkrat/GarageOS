@@ -216,7 +216,6 @@ function session(phone = ''): Session {
     accessToken: 'demo',
     refreshToken: 'demo',
     expiresIn: 900,
-    master: true,
     user: { id: 1, firstName: 'Гість', phone },
   };
 }
@@ -282,10 +281,10 @@ const ROUTES: Record<string, Handler> = {
   'POST /auth/refresh': () => loadSession() ?? session(),
   'POST /auth/sign-out': () => undefined,
   'DELETE /account': () => {
-    for (const path of Object.keys(state.photos)) {
-      if (path.startsWith('/my-vehicles/')) delete state.photos[path];
-    }
+    state.photos = {};
     state.mine = [];
+    state.vehicles = [];
+    state.orders = [];
   },
 
   'GET /client-vehicles': () => newestFirst(state.vehicles).map(toVehicle),

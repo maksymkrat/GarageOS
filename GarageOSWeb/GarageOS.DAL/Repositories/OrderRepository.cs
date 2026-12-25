@@ -8,14 +8,16 @@ namespace GarageOS.DAL.Repositories;
 public class OrderRepository(GarageDbContext db) : IOrderRepository
 {
     public async Task<IReadOnlyList<OrderEntity>> GetAllAsync(
+        int userId,
         bool includeLines,
         CancellationToken ct = default) =>
         await (includeLines ? WithLines() : db.Orders.AsNoTracking())
+            .Where(x => x.ClientVehicle.Client.UserId == userId)
             .OrderByDescending(x => x.Id)
             .ToListAsync(ct);
 
-    public Task<OrderEntity?> GetByIdAsync(int id, CancellationToken ct = default) =>
-        WithPhotos().FirstOrDefaultAsync(x => x.Id == id, ct);
+    public Task<OrderEntity?> GetByIdAsync(int userId, int id, CancellationToken ct = default) =>
+        WithPhotos().FirstOrDefaultAsync(x => x.Id == id && x.ClientVehicle.Client.UserId == userId, ct);
 
     public async Task<IReadOnlyList<OrderEntity>> GetByClientVehicleIdAsync(
         int vehicleId,
@@ -25,12 +27,12 @@ public class OrderRepository(GarageDbContext db) : IOrderRepository
             .OrderByDescending(x => x.Id)
             .ToListAsync(ct);
 
-    public Task<OrderEntity?> GetForUpdateAsync(int id, CancellationToken ct = default) =>
+    public Task<OrderEntity?> GetForUpdateAsync(int userId, int id, CancellationToken ct = default) =>
         db.Orders
             .AsSplitQuery()
             .Include(x => x.Works)
             .Include(x => x.Parts)
-            .FirstOrDefaultAsync(x => x.Id == id, ct);
+            .FirstOrDefaultAsync(x => x.Id == id && x.ClientVehicle.Client.UserId == userId, ct);
 
     public async Task<IReadOnlyList<OrderEntity>> GetByClientVehicleIdForUpdateAsync(
         int vehicleId,
@@ -45,30 +47,39 @@ public class OrderRepository(GarageDbContext db) : IOrderRepository
 
     public void Add(OrderEntity order) => db.Orders.Add(order);
 
-    public Task<bool> ExistsAsync(int id, CancellationToken ct = default) =>
-        db.Orders.AnyAsync(x => x.Id == id, ct);
+    public Task<bool> ExistsAsync(int userId, int id, CancellationToken ct = default) =>
+        db.Orders.AnyAsync(x => x.Id == id && x.ClientVehicle.Client.UserId == userId, ct);
 
     public Task<OrderWorkEntity?> GetWorkForUpdateAsync(
+        int userId,
         int orderId,
         int workId,
         CancellationToken ct = default) =>
-        db.OrderWorks.FirstOrDefaultAsync(x => x.Id == workId && x.OrderId == orderId, ct);
+        db.OrderWorks.FirstOrDefaultAsync(
+            x => x.Id == workId && x.OrderId == orderId && x.Order.ClientVehicle.Client.UserId == userId,
+            ct);
 
     public Task<OrderPartEntity?> GetPartForUpdateAsync(
+        int userId,
         int orderId,
         int partId,
         CancellationToken ct = default) =>
-        db.OrderParts.FirstOrDefaultAsync(x => x.Id == partId && x.OrderId == orderId, ct);
+        db.OrderParts.FirstOrDefaultAsync(
+            x => x.Id == partId && x.OrderId == orderId && x.Order.ClientVehicle.Client.UserId == userId,
+            ct);
 
     public void Remove(OrderEntity order) => db.Orders.Remove(order);
 
     public void AddPhoto(OrderPhotoEntity photo) => db.OrderPhotos.Add(photo);
 
     public Task<OrderPhotoEntity?> GetPhotoForUpdateAsync(
+        int userId,
         int orderId,
         int photoId,
         CancellationToken ct = default) =>
-        db.OrderPhotos.FirstOrDefaultAsync(x => x.Id == photoId && x.OrderId == orderId, ct);
+        db.OrderPhotos.FirstOrDefaultAsync(
+            x => x.Id == photoId && x.OrderId == orderId && x.Order.ClientVehicle.Client.UserId == userId,
+            ct);
 
     public void RemovePhoto(OrderPhotoEntity photo) => db.OrderPhotos.Remove(photo);
 

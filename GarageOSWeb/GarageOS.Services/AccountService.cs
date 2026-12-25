@@ -7,6 +7,8 @@ namespace GarageOS.Services;
 public class AccountService(
     IUserRepository users,
     IMyVehicleRepository vehicles,
+    IClientVehicleRepository clientVehicles,
+    IOrderRepository orders,
     IPhotoStorage photos,
     IUnitOfWork uow) : IAccountService
 {
@@ -16,9 +18,11 @@ public class AccountService(
                    ?? throw new NotFoundException("Акаунт не знайдено");
 
         var owned = await vehicles.GetAllAsync(userId, includeLog: false, ct);
+        var serviced = await clientVehicles.GetAllAsync(userId, ct);
+        var workOrders = await orders.GetAllAsync(userId, includeLines: false, ct);
 
-        // The database cascades to vehicles, their log and login codes. The workshop's
-        // client card is not the account's data: it only loses its link (ADR-0043).
+        // The database cascades to everything the account owns: vehicles with their log,
+        // login codes, and the workshop's clients with their orders (ADR-0044).
         users.Remove(user);
 
         await uow.SaveChangesAsync(ct);
@@ -26,6 +30,16 @@ public class AccountService(
         foreach (var vehicle in owned)
         {
             photos.DeleteAll(PhotoOwner.MyVehicle, vehicle.Id);
+        }
+
+        foreach (var vehicle in serviced)
+        {
+            photos.DeleteAll(PhotoOwner.ClientVehicle, vehicle.Id);
+        }
+
+        foreach (var order in workOrders)
+        {
+            photos.DeleteAll(PhotoOwner.Order, order.Id);
         }
     }
 }

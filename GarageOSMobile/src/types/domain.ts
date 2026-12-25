@@ -173,7 +173,6 @@ export interface Session {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
-  master: boolean;
   user: UserProfile;
 }
 
