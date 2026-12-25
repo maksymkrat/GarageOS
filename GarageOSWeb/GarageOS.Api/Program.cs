@@ -147,4 +147,11 @@ app.MapGet("/app-version", (IOptions<AppOptions> options) => Results.Text(option
     .AllowAnonymous()
     .WithTags("Service");
 
+// Google Play needs a public privacy policy; keep its text in step with the data we store (ADR-0042).
+app.MapMethods("/privacy", [HttpMethods.Get, HttpMethods.Head], () => Results.Stream(
+        typeof(Program).Assembly.GetManifestResourceStream("privacy.html")!,
+        "text/html; charset=utf-8"))
+    .AllowAnonymous()
+    .WithTags("Service");
+
 app.Run();

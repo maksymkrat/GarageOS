@@ -195,6 +195,7 @@ HTTP-клієнт з'явився, і рішення ухвалене: **не д
 | Метод і шлях | Відповідь | Доступ | Рішення |
 |--------------|-----------|--------|---------|
 | `GET /app-version` | текст, напр. `1.0.0` — `App:Version` з `appsettings.json` API | без токена | [ADR-0039](adr/0039-app-version.md) |
+| `GET /privacy` | HTML, політика конфіденційності українською й англійською — `GarageOS.Api/Pages/privacy.html` | без токена | [ADR-0042](adr/0042-privacy-policy-page.md) |
 | `GET /swagger`, `GET /openapi/v1.json` | Swagger UI і документ OpenAPI | без токена; на сервері — за `Swagger__Enabled` | [ADR-0038](adr/0038-swagger-ui.md) |
 
 Бот відповідає на `/version` у чаті номером з `App:Version` свого

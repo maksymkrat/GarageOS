@@ -19,6 +19,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="Pages\privacy.html" LogicalName="privacy.html" />
+    </ItemGroup>
+
+    <ItemGroup>
       <Content Include="..\.dockerignore">
         <Link>.dockerignore</Link>
       </Content>

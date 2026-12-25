@@ -18,7 +18,7 @@
 | Домени й їхні залежності | [atlas/02-domains.md](atlas/02-domains.md) | 6 |
 | Укр/англ відповідність термінів | [atlas/07-glossary.md](atlas/07-glossary.md) | 8 |
 | Сервер: що стоїть, де лежить, як підключитися, що безпечно | [atlas/08-server.md](atlas/08-server.md) + `infra/server/` | 6 |
-| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 41 ADR | 5–36 кожен |
+| **Чому** так, а не інакше | [atlas/adr/](atlas/adr/README.md) — 42 ADR | 5–36 кожен |
 | Правила ярусу перед правкою коду | `GarageOSMobile/AGENTS.md`, `GarageOSWeb/AGENTS.md` | 1 / 10 |
 
 Правило економії: спершу цей файл; атласну сторінку відкривай, коли правиш саме
@@ -57,7 +57,7 @@ GarageOSWeb/             .NET 10, ASP.NET Core, EF Core 10, Postgres 18
   GarageOS.Telegram.Bot/ транспорт Telegram, без рішень
   GarageOS.Api/          Controllers/ (5) Infrastructure/ (політики, обробники помилок, Swagger)
   GarageOS.BotHost/      окремий процес бота: long polling, без HTTP
-docs/atlas/              атлас + 41 ADR
+docs/atlas/              атлас + 42 ADR
 infra/server/            дзеркало /srv/ на сервері: compose-файли без секретів
 .github/workflows/       deploy.yml — випуск API та/або бота кнопкою
 garage-erd.drawio        рукописна ER-схема (дублює Mermaid в атласі)
@@ -137,7 +137,9 @@ Read-моделі, які сервер мусить склеювати сам: `
 ## API
 
 40 ендпойнтів: 35 контракту + 5 входу. Поза контрактом — службові `GET /app-version`
-(версія з `App:Version`, [ADR-0039](atlas/adr/0039-app-version.md)) і `/swagger`. Конвенції:
+(версія з `App:Version`, [ADR-0039](atlas/adr/0039-app-version.md)),
+`GET /privacy` (політика конфіденційності, [ADR-0042](atlas/adr/0042-privacy-policy-page.md):
+нові дані про людину правлять і її) і `/swagger`. Конвенції:
 
 - множина в шляху, kebab-case, **без** `/api` і `/v1`;
 - вкладена колекція — сегментом із назвою поля: `/my-vehicles/{id}/log`,
